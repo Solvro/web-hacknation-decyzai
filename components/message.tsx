@@ -162,7 +162,7 @@ const PurePreviewMessage = ({
               const { toolCallId, state } = part;
 
               return (
-                <Tool defaultOpen={true} key={toolCallId}>
+                <Tool defaultOpen={false} key={toolCallId}>
                   <ToolHeader state={state} type="tool-ragSearch" />
                   <ToolContent>
                     {state === "input-available" && (
@@ -246,7 +246,7 @@ const PurePreviewMessage = ({
               const { toolCallId, state } = part;
 
               return (
-                <Tool defaultOpen={true} key={toolCallId}>
+                <Tool defaultOpen={false} key={toolCallId}>
                   <ToolHeader state={state} type="tool-getDocument" />
                   <ToolContent>
                     {state === "input-available" && (
@@ -284,7 +284,7 @@ const PurePreviewMessage = ({
               const { toolCallId, state } = part;
 
               return (
-                <Tool defaultOpen={true} key={toolCallId}>
+                <Tool defaultOpen={false} key={toolCallId}>
                   <ToolHeader state={state} type="tool-getCourtRuling" />
                   <ToolContent>
                     {state === "input-available" && (
@@ -322,6 +322,87 @@ const PurePreviewMessage = ({
                                 <div className="mt-2 line-clamp-5 text-sm">
                                   {part.output.ruling.verdict}
                                 </div>
+                              )}
+                            </div>
+                          ) : null
+                        }
+                      />
+                    )}
+                  </ToolContent>
+                </Tool>
+              );
+            }
+
+            // Handle createDecision tool
+            if (type === ("tool-createDecision" as typeof type)) {
+              const toolPart = part as unknown as {
+                toolCallId: string;
+                state: "input-available" | "output-available" | "output-error";
+                output?: { title?: string; message?: string; error?: string };
+              };
+
+              return (
+                <Tool defaultOpen={false} key={toolPart.toolCallId}>
+                  <ToolHeader
+                    state={toolPart.state}
+                    type={"tool-createDecision" as any}
+                  />
+                  <ToolContent>
+                    {toolPart.state === "output-available" && (
+                      <ToolOutput
+                        errorText={toolPart.output?.error}
+                        output={
+                          toolPart.output?.message ? (
+                            <div className="space-y-2">
+                              <div className="font-medium">
+                                📋 {toolPart.output.title}
+                              </div>
+                              <div className="text-muted-foreground text-sm">
+                                {toolPart.output.message}
+                              </div>
+                            </div>
+                          ) : null
+                        }
+                      />
+                    )}
+                  </ToolContent>
+                </Tool>
+              );
+            }
+
+            // Handle finalizeDecision tool
+            if (type === ("tool-finalizeDecision" as typeof type)) {
+              const toolPart = part as unknown as {
+                toolCallId: string;
+                state: "input-available" | "output-available" | "output-error";
+                output?: { fileName?: string; s3Url?: string; error?: string };
+              };
+
+              return (
+                <Tool defaultOpen={false} key={toolPart.toolCallId}>
+                  <ToolHeader
+                    state={toolPart.state}
+                    type={"tool-finalizeDecision" as any}
+                  />
+                  <ToolContent>
+                    {toolPart.state === "output-available" && (
+                      <ToolOutput
+                        errorText={toolPart.output?.error}
+                        output={
+                          toolPart.output?.fileName ? (
+                            <div className="space-y-2">
+                              <div className="font-medium">
+                                ✅ {toolPart.output.fileName}
+                              </div>
+                              {toolPart.output.s3Url && (
+                                <a
+                                  className="text-primary text-sm underline"
+                                  href={toolPart.output.s3Url}
+                                  rel="noopener noreferrer"
+                                  target="_blank"
+                                >
+                                  Pobierz dokument
+                                </a>
                               )}
                             </div>
                           ) : null

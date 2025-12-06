@@ -55,9 +55,13 @@ const getToolInfo = (type: ToolUIPart["type"]) => {
       name: "Pobieranie orzeczenia",
       icon: <GavelIcon className="size-4 shrink-0 text-amber-500" />,
     },
-    "tool-generateDecisionDocx": {
-      name: "Generowanie decyzji",
+    "tool-createDecision": {
+      name: "Tworzenie projektu decyzji",
       icon: <FileCheckIcon className="size-4 shrink-0 text-purple-500" />,
+    },
+    "tool-finalizeDecision": {
+      name: "Finalizacja decyzji",
+      icon: <FileCheckIcon className="size-4 shrink-0 text-emerald-500" />,
     },
   };
 

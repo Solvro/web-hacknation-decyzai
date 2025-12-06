@@ -22,7 +22,7 @@ import type { VisibilityType } from "@/components/visibility-selector";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
-import { createDecision } from "@/lib/ai/tools/create-decision";
+import { createCreateDecisionTool } from "@/lib/ai/tools/create-decision";
 import { createFinalizeDecisionTool } from "@/lib/ai/tools/finalize-decision";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
@@ -264,13 +264,17 @@ export async function POST(request: Request) {
     // Convert file parts to text descriptions so the AI knows about uploaded documents
     const processedMessages = convertFilePartsToText(uiMessages);
 
-    // Create finalizeDecision tool with chatId context
-    const finalizeDecision = createFinalizeDecisionTool(id);
-
     let finalMergedUsage: AppUsage | undefined;
 
     const stream = createUIMessageStream({
       execute: ({ writer: dataStream }) => {
+        // Create tools with dataStream context
+        const createDecision = createCreateDecisionTool(
+          dataStream,
+          session.user.id
+        );
+        const finalizeDecision = createFinalizeDecisionTool(id);
+
         const result = streamText({
           model: chatModel,
           system: systemPrompt({ requestHints }),
