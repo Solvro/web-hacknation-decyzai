@@ -56,8 +56,8 @@ export function CaseDocumentsList({
 
             await refetch();
             onDocumentDeleted?.();
-        } catch (error) {
-            console.error("Error deleting document:", error);
+        } catch (deleteError) {
+            console.error("Error deleting document:", deleteError);
         } finally {
             setDeletingId(null);
             setDocumentToDelete(null);
@@ -66,12 +66,12 @@ export function CaseDocumentsList({
 
     if (isLoading) {
         return (
-            <Card>
-                <CardHeader>
+            <Card className="flex h-full flex-col">
+                <CardHeader className="flex-shrink-0">
                     <CardTitle className="text-lg">Dokumenty</CardTitle>
                 </CardHeader>
-                <CardContent>
-                    <div className="flex items-center justify-center py-8 text-muted-foreground">
+                <CardContent className="flex flex-1 items-center justify-center">
+                    <div className="flex items-center justify-center text-muted-foreground">
                         <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
                         Ładowanie dokumentów...
                     </div>
@@ -82,12 +82,12 @@ export function CaseDocumentsList({
 
     if (error) {
         return (
-            <Card>
-                <CardHeader>
+            <Card className="flex h-full flex-col">
+                <CardHeader className="flex-shrink-0">
                     <CardTitle className="text-lg">Dokumenty</CardTitle>
                 </CardHeader>
-                <CardContent>
-                    <div className="text-center text-red-500 py-8">
+                <CardContent className="flex flex-1 items-center justify-center">
+                    <div className="text-center text-red-500">
                         Błąd podczas ładowania dokumentów
                     </div>
                 </CardContent>
@@ -97,15 +97,15 @@ export function CaseDocumentsList({
 
     return (
         <>
-            <Card>
-                <CardHeader>
+            <Card className="flex h-full flex-col">
+                <CardHeader className="flex-shrink-0">
                     <CardTitle className="text-lg">
                         Dokumenty ({documents?.length ?? 0})
                     </CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="min-h-0 flex-1 overflow-y-auto">
                     {!documents || documents.length === 0 ? (
-                        <div className="text-center text-muted-foreground py-8">
+                        <div className="py-8 text-center text-muted-foreground">
                             Brak dokumentów
                         </div>
                     ) : (
@@ -157,7 +157,9 @@ interface DocumentItemProps {
 
 function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
     const formatDate = (date: Date | null | undefined) => {
-        if (!date) return "—";
+        if (!date) {
+            return "—";
+        }
         return new Date(date).toLocaleDateString("pl-PL", {
             year: "numeric",
             month: "2-digit",
@@ -181,7 +183,7 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
     };
 
     return (
-        <div className="flex items-start gap-3 rounded-lg border p-3 hover:bg-accent/50 transition-colors">
+        <div className="flex items-start gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/50">
             <div className="mt-1">
                 {document.fileName?.endsWith(".pdf") ? (
                     <FileTextIcon className="h-5 w-5 text-red-500" />
@@ -189,12 +191,12 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
                     <FileIcon className="h-5 w-5 text-muted-foreground" />
                 )}
             </div>
-            <div className="flex-1 min-w-0">
+            <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                        <h4 className="font-medium truncate">{document.title}</h4>
+                    <div className="min-w-0 flex-1">
+                        <h4 className="truncate font-medium">{document.title}</h4>
                         {document.fileName && (
-                            <p className="text-muted-foreground text-sm truncate">
+                            <p className="truncate text-muted-foreground text-sm">
                                 {document.fileName}
                             </p>
                         )}
@@ -236,7 +238,7 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
                 </div>
 
                 {document.aiSummary && (
-                    <div className="mt-2 text-sm text-muted-foreground italic">
+                    <div className="mt-2 text-muted-foreground text-sm italic">
                         {document.aiSummary}
                     </div>
                 )}

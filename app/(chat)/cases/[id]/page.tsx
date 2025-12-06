@@ -49,8 +49,8 @@ export default function CaseDetailsPage() {
     }
 
     return (
-        <div className="container mx-auto p-6">
-            <div className="mb-6 flex items-center justify-between">
+        <div className="container mx-auto flex h-screen flex-col overflow-hidden p-6">
+            <div className="mb-6 flex flex-shrink-0 items-center justify-between">
                 <Link href="/cases">
                     <Button size="sm" variant="ghost">
                         <ArrowLeftIcon className="mr-2 h-4 w-4" />
@@ -63,8 +63,8 @@ export default function CaseDetailsPage() {
                 </Button>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 space-y-6">
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 lg:grid-cols-3">
+                <div className="space-y-6 overflow-y-auto lg:col-span-2">
                     <Card>
                         <CaseDetailsHeader caseItem={caseItem} />
                         <CardContent className="space-y-6">
@@ -86,7 +86,7 @@ export default function CaseDetailsPage() {
                     <CaseFileUpload caseId={caseId} onFileUploaded={handleFileUploaded} />
                 </div>
 
-                <div className="lg:col-span-1">
+                <div className="flex min-h-0 flex-col lg:col-span-1">
                     <CaseDocumentsList
                         caseId={caseId}
                         refetchRef={documentsRefetchRef}

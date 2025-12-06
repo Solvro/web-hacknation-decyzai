@@ -11,8 +11,8 @@ export function useCaseDocuments(caseId: string) {
         {
             revalidateOnFocus: false,
             revalidateOnReconnect: false,
-            refreshInterval: (data) => {
-                const hasProcessing = data?.some(
+            refreshInterval: (latestData) => {
+                const hasProcessing = latestData?.some(
                     (doc) =>
                         doc.processingStatus === "pending" ||
                         doc.processingStatus === "processing",

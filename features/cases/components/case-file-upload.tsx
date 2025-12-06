@@ -28,7 +28,7 @@ interface UploadedFile {
     processingStatus?: "pending" | "processing" | "completed" | "failed";
 }
 
-export function CaseFileUpload({ caseId, onFileUploaded }: CaseFileUploadProps) {
+export function CaseFileUpload({ caseId }: CaseFileUploadProps) {
     const [files, setFiles] = useState<UploadedFile[]>([]);
     const [isUploading, setIsUploading] = useState(false);
 
@@ -38,7 +38,7 @@ export function CaseFileUpload({ caseId, onFileUploaded }: CaseFileUploadProps) 
         // fetch(`/api/cases/${caseId}/documents`)
         //   .then(res => res.json())
         //   .then(data => setFiles(data))
-    }, [caseId]);
+    }, []);
 
     const onDrop = useCallback(
         async (acceptedFiles: File[]) => {
@@ -96,13 +96,12 @@ export function CaseFileUpload({ caseId, onFileUploaded }: CaseFileUploadProps) 
                     toast.success(
                         `Przesłano ${successfulUploads.length} ${successfulUploads.length === 1 ? "plik" : "plików"}`
                     );
-                    onFileUploaded?.();
                 }
             } finally {
                 setIsUploading(false);
             }
         },
-        [caseId, onFileUploaded]
+        [caseId]
     );
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -114,21 +113,21 @@ export function CaseFileUpload({ caseId, onFileUploaded }: CaseFileUploadProps) 
         maxSize: 50 * 1024 * 1024, // 50MB
     });
 
-    const handleRemoveFile = async (fileId: string) => {
-        try {
-            // TODO: Implement delete API call
-            // await fetch(`/api/documents/${fileId}`, { method: 'DELETE' });
+    const handleRemoveFile = (fileId: string) => {
+        // TODO: Implement delete API call
+        // await fetch(`/api/documents/${fileId}`, { method: 'DELETE' });
 
-            setFiles((prev) => prev.filter((f) => f.id !== fileId));
-            toast.success("Plik został usunięty");
-        } catch (error) {
-            toast.error("Nie udało się usunąć pliku");
-        }
+        setFiles((prev) => prev.filter((f) => f.id !== fileId));
+        toast.success("Plik został usunięty");
     };
 
     const formatFileSize = (bytes: number): string => {
-        if (bytes < 1024) return `${bytes} B`;
-        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        if (bytes < 1024) {
+            return `${bytes} B`;
+        }
+        if (bytes < 1024 * 1024) {
+            return `${(bytes / 1024).toFixed(1)} KB`;
+        }
         return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     };
 

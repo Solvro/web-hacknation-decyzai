@@ -24,19 +24,15 @@
         /* Needed for generateUUID() */
         "noBitwiseOperators": "off"
       },
-      "style": {
-        /* Allowing magic numbers */
-        "noMagicNumbers": "off",
-
-        /* Needs more work to fix */
-        "noNestedTernary": "off"
-      },
       "nursery": {
         /* Too many false positives */
         "noUnnecessaryConditions": "off",
 
         /* Allow interfaces alongside types */
-        "useConsistentTypeDefinitions": "off"
+        "useConsistentTypeDefinitions": "off",
+
+        /* Disable JSX props sorting */
+        "useJsxSortProps": "off"
       },
       "complexity": {
         /* Needs more work to fix */
