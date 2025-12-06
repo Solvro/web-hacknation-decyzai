@@ -61,9 +61,11 @@ export async function POST(request: Request) {
     }
 
     const json = await request.json();
+    console.log("POST /api/cases body:", json);
     const parseResult = createCaseSchema.safeParse(json);
 
     if (!parseResult.success) {
+      console.log("Validation errors:", parseResult.error.issues);
       return NextResponse.json(
         { error: "Invalid request body", details: parseResult.error.issues },
         { status: 400 }

@@ -27,7 +27,7 @@ export type CaseType = (typeof caseTypeEnum.enumValues)[number];
 export type CasePriority = (typeof casePriorityEnum.enumValues)[number];
 
 export type CreateCaseInput = {
-  caseNumber: string;
+  caseNumber?: string;
   title: string;
   description?: string;
   type?: CaseType;
@@ -36,7 +36,7 @@ export type CreateCaseInput = {
   assignedToId?: string;
   createdById: string;
   chatId?: string;
-  receivedAt: Date;
+  receivedAt?: Date;
   deadlineAt?: Date;
   metadata?: Record<string, unknown>;
 };
@@ -76,6 +76,17 @@ export type PaginationOptions = {
 // Create
 // ============================================
 
+/**
+ * Generate a case number in format: MSIT/YYYY/XXXXX
+ */
+function generateCaseNumber(): string {
+  const year = new Date().getFullYear();
+  const random = Math.floor(Math.random() * 100_000)
+    .toString()
+    .padStart(5, "0");
+  return `MSIT/${year}/${random}`;
+}
+
 export async function createCase(
   input: CreateCaseInput
 ): Promise<AdministrativeCase> {
@@ -83,7 +94,7 @@ export async function createCase(
     const [newCase] = await db
       .insert(administrativeCase)
       .values({
-        caseNumber: input.caseNumber,
+        caseNumber: input.caseNumber ?? generateCaseNumber(),
         title: input.title,
         description: input.description,
         type: input.type ?? "inne",
@@ -92,7 +103,7 @@ export async function createCase(
         assignedToId: input.assignedToId,
         createdById: input.createdById,
         chatId: input.chatId,
-        receivedAt: input.receivedAt,
+        receivedAt: input.receivedAt ?? new Date(),
         deadlineAt: input.deadlineAt,
         metadata: input.metadata,
       })
