@@ -77,7 +77,7 @@ export function CreateCaseForm({ onSuccess }: CreateCaseFormProps) {
         <CardTitle>Nowa sprawa</CardTitle>
         <CardDescription>Utwórz nową sprawę administracyjną</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-6">
         <Form {...form}>
           <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
             <FormField

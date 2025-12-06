@@ -177,7 +177,7 @@ export function EditCaseSheet({
 
         <Form {...form}>
           <form
-            className="flex flex-1 flex-col gap-4 overflow-auto py-4"
+            className="flex flex-1 flex-col gap-4 overflow-auto px-1 py-4"
             onSubmit={form.handleSubmit(onSubmit)}
           >
             <FormField
