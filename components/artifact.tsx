@@ -237,18 +237,26 @@ function PureArtifact({
     (definition) => definition.kind === artifact.kind
   );
 
-  if (!artifactDefinition) {
-    throw new Error("Artifact definition not found!");
+  // Fallback to first artifact definition if kind doesn't match
+  // This can happen when old artifact data with a removed kind is in the cache
+  const resolvedArtifactDefinition =
+    artifactDefinition ?? artifactDefinitions[0];
+
+  if (!resolvedArtifactDefinition) {
+    throw new Error("No artifact definitions available!");
   }
 
   useEffect(() => {
-    if (artifact.documentId !== "init" && artifactDefinition.initialize) {
-      artifactDefinition.initialize({
+    if (
+      artifact.documentId !== "init" &&
+      resolvedArtifactDefinition.initialize
+    ) {
+      resolvedArtifactDefinition.initialize({
         documentId: artifact.documentId,
         setMetadata,
       });
     }
-  }, [artifact.documentId, artifactDefinition, setMetadata]);
+  }, [artifact.documentId, resolvedArtifactDefinition, setMetadata]);
 
   return (
     <AnimatePresence>
@@ -446,7 +454,7 @@ function PureArtifact({
             </div>
 
             <div className="h-full max-w-full! items-center overflow-y-scroll bg-background dark:bg-muted">
-              <artifactDefinition.content
+              <resolvedArtifactDefinition.content
                 content={
                   isCurrentVersion
                     ? artifact.content
