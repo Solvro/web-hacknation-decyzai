@@ -49,7 +49,7 @@ const PurePreviewMessage = ({
   );
 
   useDataStream();
-  const { setArtifact } = useArtifact();
+  const { artifact, setArtifact } = useArtifact();
 
   return (
     <div
@@ -416,8 +416,18 @@ const PurePreviewMessage = ({
                     toolPart.output?.documentId && (
                       <Button
                         className="w-fit gap-2"
+                        disabled={
+                          artifact.isVisible &&
+                          artifact.documentId === toolPart.output.documentId
+                        }
                         onClick={handleOpenDraft}
                         size="sm"
+                        title={
+                          artifact.isVisible &&
+                          artifact.documentId === toolPart.output.documentId
+                            ? "Draft decyzji jest już wyświetlony w panelu po prawej stronie"
+                            : undefined
+                        }
                         variant="outline"
                       >
                         <FileIcon size={14} />
