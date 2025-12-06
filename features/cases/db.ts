@@ -10,6 +10,8 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
+import { chat, user } from "@/lib/db/schema";
+
 /**
  * Status sprawy administracyjnej
  */
@@ -60,6 +62,15 @@ export const administrativeCase = pgTable("AdministrativeCase", {
   type: caseTypeEnum("type").notNull().default("inne"),
   status: caseStatusEnum("status").notNull().default("nowa"),
   priority: casePriorityEnum("priority").notNull().default("normalny"),
+
+  // Przypisanie do użytkownika (orzecznik)
+  assignedToId: uuid("assignedToId").references(() => user.id),
+  createdById: uuid("createdById")
+    .notNull()
+    .references(() => user.id),
+
+  // Powiązanie z chatem AI (opcjonalne - może być oddzielny lub powiązany)
+  chatId: uuid("chatId").references(() => chat.id),
 
   // Terminy
   receivedAt: timestamp("receivedAt").notNull(), // Data wpływu
