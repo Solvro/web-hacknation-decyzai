@@ -10,7 +10,7 @@ const filePartSchema = z.object({
   mediaType: z.enum(["application/pdf"]),
   name: z.string().min(1).max(100),
   url: z.string().url(),
-  documentId: z.string().uuid(),
+  documentId: z.string().uuid().optional(),
 });
 
 const partSchema = z.union([textPartSchema, filePartSchema]);

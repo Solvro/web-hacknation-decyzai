@@ -46,36 +46,61 @@ import { type PostRequestBody, postRequestBodySchema } from "./schema";
 /**
  * Converts file parts in messages to text parts that describe the uploaded documents.
  * This allows the AI to know about uploaded files without needing to download them.
+ * All file parts are removed to prevent OpenAI from trying to download them.
  */
 function convertFilePartsToText(messages: UIMessage[]): UIMessage[] {
   return messages.map((message) => {
-    const fileParts = message.parts.filter(
-      (part) => part.type === "file" && "documentId" in part
-    );
+    const allFileParts = message.parts.filter((part) => part.type === "file");
 
-    if (fileParts.length === 0) {
+    // If no file parts, return message unchanged
+    if (allFileParts.length === 0) {
       return message;
     }
 
-    // Create a text description of the uploaded files
-    const fileDescriptions = fileParts
+    // Get file parts that have documentId for the notice
+    const filePartsWithDocId = allFileParts.filter(
+      (part) => "documentId" in part && part.documentId
+    );
+
+    // Filter out ALL file parts
+    const nonFileParts = message.parts.filter((part) => part.type !== "file");
+
+    // If we have files with documentIds, create a notice about them
+    if (filePartsWithDocId.length > 0) {
+      const fileDescriptions = filePartsWithDocId
+        .map((part) => {
+          const filePart = part as unknown as {
+            type: "file";
+            name: string;
+            documentId: string;
+          };
+          return `- Document "${filePart.name}" (ID: ${filePart.documentId})`;
+        })
+        .join("\n");
+
+      const fileNotice = {
+        type: "text" as const,
+        text: `[User uploaded the following document(s):\n${fileDescriptions}\n\nUse the searchDocuments tool to find specific information, or getDocument tool to read the full content of a document.]`,
+      };
+
+      return {
+        ...message,
+        parts: [fileNotice, ...nonFileParts],
+      } as UIMessage;
+    }
+
+    // Files without documentId - just remove them and add a generic notice
+    const fileNames = allFileParts
       .map((part) => {
-        const filePart = part as unknown as {
-          type: "file";
-          name: string;
-          documentId: string;
-        };
-        return `- Document "${filePart.name}" (ID: ${filePart.documentId})`;
+        const filePart = part as unknown as { name?: string };
+        return filePart.name || "unknown file";
       })
-      .join("\n");
+      .join(", ");
 
     const fileNotice = {
       type: "text" as const,
-      text: `[User uploaded the following document(s):\n${fileDescriptions}\n\nUse the searchDocuments tool to find specific information, or getDocument tool to read the full content of a document.]`,
+      text: `[User uploaded file(s): ${fileNames}. The files are still being processed.]`,
     };
-
-    // Filter out file parts and add the text notice
-    const nonFileParts = message.parts.filter((part) => part.type !== "file");
 
     return {
       ...message,
@@ -129,8 +154,17 @@ export async function POST(request: Request) {
 
   try {
     const json = await request.json();
-    requestBody = postRequestBodySchema.parse(json);
-  } catch (_) {
+    const parseResult = postRequestBodySchema.safeParse(json);
+    if (!parseResult.success) {
+      console.error("Chat API request validation failed:", {
+        errors: parseResult.error.errors,
+        receivedBody: JSON.stringify(json, null, 2),
+      });
+      return new ChatSDKError("bad_request:api").toResponse();
+    }
+    requestBody = parseResult.data;
+  } catch (error) {
+    console.error("Chat API request parsing failed:", error);
     return new ChatSDKError("bad_request:api").toResponse();
   }
 
