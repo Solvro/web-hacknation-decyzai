@@ -71,6 +71,20 @@
       "when": 1765035544726,
       "tag": "0009_boring_nuke",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1765039435601,
+      "tag": "0010_parallel_master_mold",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1765040112284,
+      "tag": "0011_absurd_blonde_phantom",
+      "breakpoints": true
     }
   ]
 }
