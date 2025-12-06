@@ -29,11 +29,7 @@ import {
 } from "@/components/ui/collapsible";
 import type { CaseDocument } from "@/features/documents/db";
 import { useCaseDocuments } from "@/features/documents/hooks/use-case-documents";
-import {
-  DOCUMENT_STATUS_LABELS,
-  DOCUMENT_TYPE_LABELS,
-  PROCESSING_STATUS_LABELS,
-} from "../labels";
+import { DOCUMENT_TYPE_LABELS, PROCESSING_STATUS_LABELS } from "../labels";
 
 interface CaseDocumentsListProps {
   caseId: string;
@@ -265,9 +261,6 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
         <div className="mt-2 flex flex-wrap gap-2">
           <Badge className="text-xs" variant="outline">
             {DOCUMENT_TYPE_LABELS[document.type]}
-          </Badge>
-          <Badge className="text-xs" variant="outline">
-            {DOCUMENT_STATUS_LABELS[document.status]}
           </Badge>
           {document.processingStatus && (
             <Badge

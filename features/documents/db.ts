@@ -30,18 +30,8 @@ export const documentTypeEnum = pgEnum("document_type", [
   "postanowienie", // Postanowienie
   "wezwanie", // Wezwanie
   "zawiadomienie", // Zawiadomienie
+  "przedluzka", // Decyzja o przedłużeniu terminu
   "inne", // Inne dokumenty
-]);
-
-/**
- * Status dokumentu
- */
-export const documentStatusEnum = pgEnum("document_status", [
-  "wersja_robocza", // Wersja robocza
-  "do_weryfikacji", // Do weryfikacji przez przełożonego
-  "zaakceptowany", // Zaakceptowany
-  "wyslany", // Wysłany do strony
-  "archiwalny", // Zarchiwizowany
 ]);
 
 /**
@@ -68,7 +58,6 @@ export const caseDocument = pgTable("CaseDocument", {
   // Podstawowe dane
   title: text("title").notNull(),
   type: documentTypeEnum("type").notNull().default("inne"),
-  status: documentStatusEnum("status").notNull().default("wersja_robocza"),
 
   // Treść dokumentu
   content: text("content"), // Treść tekstowa (dla dokumentów tekstowych)

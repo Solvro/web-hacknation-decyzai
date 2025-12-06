@@ -1,13 +1,54 @@
-import { generateText } from "ai";
+import { generateObject, generateText } from "ai";
 import { eq } from "drizzle-orm";
 import { Worker } from "pg-bosser";
+import { z } from "zod";
 
 import { caseDocument, documentChunk } from "@/features/documents/db";
+import { DOCUMENT_TYPE_LABELS } from "@/features/documents/labels";
 import { chatModel } from "@/lib/ai/providers";
 import { db } from "@/lib/db/drizzle";
 
 import { caseSummaryQueue } from "../case-summary/queue";
 import { type DocumentSummaryJobData, documentSummaryQueue } from "./queue";
+
+const DOCUMENT_TYPE_VALUES = Object.keys(DOCUMENT_TYPE_LABELS) as [
+  string,
+  ...string[],
+];
+
+const documentTypeSchema = z.object({
+  type: z
+    .enum(DOCUMENT_TYPE_VALUES)
+    .describe("Typ dokumentu administracyjnego"),
+  confidence: z
+    .number()
+    .min(0)
+    .max(1)
+    .describe("Poziom pewności klasyfikacji (0-1)"),
+  reasoning: z.string().describe("Krótkie uzasadnienie wyboru typu dokumentu"),
+});
+
+const DOCUMENT_TYPE_DESCRIPTIONS = `
+- wniosek: Wniosek strony o wszczęcie postępowania, wydanie decyzji, zaświadczenia itp.
+- pismo_procesowe: Pisma procesowe stron, odpowiedzi na wezwania, wyjaśnienia
+- dowod: Materiały dowodowe, załączniki, dokumentacja techniczna
+- protokol: Protokoły z oględzin, przesłuchań, rozpraw, czynności urzędowych
+- opinia: Opinie biegłych, ekspertów, rzeczoznawców
+- decyzja_projekt: Projekt decyzji administracyjnej do zatwierdzenia
+- decyzja_finalna: Ostateczna decyzja administracyjna
+- odwolanie: Odwołanie od decyzji, zażalenie
+- postanowienie: Postanowienia procesowe (o zawieszeniu, umorzeniu itp.)
+- wezwanie: Wezwania do uzupełnienia braków, stawiennictwa, złożenia wyjaśnień
+- zawiadomienie: Zawiadomienia o wszczęciu postępowania, terminach, czynnościach
+- przedluzka: Decyzja lub postanowienie o przedłużeniu terminu załatwienia sprawy
+- inne: Dokumenty nieprzypisane do powyższych kategorii
+`;
+
+const DOCUMENT_LABELING_PROMPT = `Jesteś asystentem prawnym specjalizującym się w klasyfikacji dokumentów administracyjnych.
+Na podstawie treści dokumentu określ jego typ. Dostępne typy dokumentów:
+${DOCUMENT_TYPE_DESCRIPTIONS}
+
+Przeanalizuj dokument i określ najbardziej odpowiedni typ. Jeśli dokument nie pasuje do żadnej kategorii, użyj "inne".`;
 
 const DOCUMENT_SUMMARY_PROMPT = `Jesteś asystentem prawnym specjalizującym się w sprawach administracyjnych.
 Przeanalizuj poniższy dokument i wygeneruj zwięzłe streszczenie w języku polskim.
@@ -67,7 +108,23 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
         .map((chunk) => chunk.content)
         .join("\n\n");
 
-      // 4. Generate summary using Vercel AI SDK
+      // 4. Classify document type using AI
+      console.log(
+        `[Document Summary Worker] Classifying document type for ${documentId}...`
+      );
+
+      const { object: classification } = await generateObject({
+        model: chatModel,
+        schema: documentTypeSchema,
+        system: DOCUMENT_LABELING_PROMPT,
+        prompt: `Tytuł dokumentu: ${document.title}\n\nTreść dokumentu:\n${documentContent}`,
+      });
+
+      console.log(
+        `[Document Summary Worker] Document ${documentId} classified as "${classification.type}" with confidence ${classification.confidence}: ${classification.reasoning}`
+      );
+
+      // 5. Generate summary using Vercel AI SDK
       console.log(
         `[Document Summary Worker] Generating summary for document ${documentId} from ${selectedChunks.length} chunks...`
       );
@@ -78,10 +135,11 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
         prompt: `Tytuł dokumentu: ${document.title}\n\nTreść dokumentu:\n${documentContent}`,
       });
 
-      // 5. Update document with AI summary
+      // 6. Update document with AI summary and classified type
       await db
         .update(caseDocument)
         .set({
+          type: classification.type as (typeof caseDocument.type.enumValues)[number],
           aiSummary: summary,
           aiProcessedAt: new Date(),
           updatedAt: new Date(),
@@ -92,7 +150,7 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
         `[Document Summary Worker] Successfully generated summary for document ${documentId}`
       );
 
-      // 6. Queue case summary regeneration
+      // 7. Queue case summary regeneration
       await caseSummaryQueue.send({
         caseId: document.caseId,
         trigger: "document_updated",

@@ -10,15 +10,8 @@ export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   postanowienie: "Postanowienie",
   wezwanie: "Wezwanie",
   zawiadomienie: "Zawiadomienie",
+  przedluzka: "Przedłużenie terminu",
   inne: "Inne",
-} as const;
-
-export const DOCUMENT_STATUS_LABELS: Record<string, string> = {
-  wersja_robocza: "Wersja robocza",
-  do_weryfikacji: "Do weryfikacji",
-  zaakceptowany: "Zaakceptowany",
-  wyslany: "Wysłany",
-  archiwalny: "Archiwalny",
 } as const;
 
 export const PROCESSING_STATUS_LABELS: Record<string, string> = {

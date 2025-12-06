@@ -28,6 +28,21 @@ export interface PdfExtractionOptions {
 }
 
 /**
+ * Sanitize text for PostgreSQL storage
+ * Removes null bytes and other problematic characters
+ */
+function sanitizeText(text: string): string {
+  // Remove null bytes (\u0000) which PostgreSQL cannot store
+  // Also remove other control characters except common whitespace (tab, newline, carriage return)
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: Required to sanitize PDF content for PostgreSQL
+  const nullByteRegex = /\u0000/g;
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: Required to sanitize PDF content for PostgreSQL
+  const controlCharsRegex = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
+
+  return text.replace(nullByteRegex, "").replace(controlCharsRegex, "");
+}
+
+/**
  * Extract text content from a PDF buffer
  */
 export async function extractPdfFromBuffer(
@@ -43,7 +58,7 @@ export async function extractPdfFromBuffer(
 
     let pages: PdfPage[] = textResult.pages.map((p, idx) => ({
       pageNumber: idx + 1,
-      text: p.text,
+      text: sanitizeText(p.text),
     }));
 
     if (skipEmptyPages) {
