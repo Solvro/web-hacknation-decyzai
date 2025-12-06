@@ -30,9 +30,6 @@ const FileSchema = z.object({
   caseId: z.string().uuid().nullable().optional(),
 });
 
-
-
-
 export async function POST(request: NextRequest) {
   const session = await auth();
 
@@ -49,7 +46,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
-    if(!caseId) {
+    if (!caseId) {
       return NextResponse.json({ error: "No caseId" }, { status: 400 });
     }
 
@@ -72,7 +69,7 @@ export async function POST(request: NextRequest) {
     const filename = `${timestamp}-${originalFilename}`;
 
     // Get or create a default case if caseId is not provided
-    const resolvedCaseId = caseId 
+    const resolvedCaseId = caseId;
 
     try {
       await s3Client.send(

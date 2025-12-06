@@ -11,7 +11,7 @@ export const textDocumentHandler = createDocumentHandler<"text">({
     const { fullStream } = streamText({
       model: chatModel,
       system:
-        "Write about the given topic. Markdown is supported. Use headings wherever appropriate.",
+        "Napisz o podanym temacie. Obsługiwany jest format Markdown. Używaj nagłówków tam, gdzie to stosowne.",
       experimental_transform: smoothStream({ chunking: "word" }),
       prompt: title,
     });

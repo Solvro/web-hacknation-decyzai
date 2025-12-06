@@ -80,17 +80,17 @@ type SearchResult = CaseDocumentResult | CourtRulingResult;
 const rerankResultSchema = z.object({
   rankings: z.array(
     z.object({
-      index: z.number().describe("The index of the result in the input array"),
+      index: z.number().describe("Indeks wyniku w tablicy wejściowej"),
       score: z
         .number()
         .min(0)
         .max(10)
-        .describe(
-          "Relevance score from 0 (not relevant) to 10 (highly relevant)"
-        ),
+        .describe("Wynik trafności od 0 (nietrafny) do 10 (bardzo trafny)"),
       reason: z
         .string()
-        .describe("Brief explanation of why this result is or is not relevant"),
+        .describe(
+          "Krótkie wyjaśnienie dlaczego ten wynik jest lub nie jest trafny"
+        ),
     })
   ),
 });
@@ -129,26 +129,26 @@ async function rerankWithLLM(
     const { object } = await generateObject({
       model: chatModel,
       schema: rerankResultSchema,
-      prompt: `You are a legal document relevance assessor. Given a search query and a list of documents, score each document's relevance to the query.
+      prompt: `Jesteś oceniającym trafność dokumentów prawnych. Mając zapytanie wyszukiwania i listę dokumentów, oceń trafność każdego dokumentu względem zapytania.
 
-Search Query: "${query}"
+Zapytanie wyszukiwania: "${query}"
 
-Documents to evaluate:
+Dokumenty do oceny:
 ${JSON.stringify(documentsForReranking, null, 2)}
 
-For each document, provide:
-1. Its index (from the input array)
-2. A relevance score from 0-10 (10 being most relevant)
-3. A brief reason for the score
+Dla każdego dokumentu podaj:
+1. Jego indeks (z tablicy wejściowej)
+2. Wynik trafności od 0-10 (10 oznacza najbardziej trafny)
+3. Krótkie uzasadnienie wyniku
 
-Consider:
-- How directly the document addresses the query
-- Legal relevance and applicability
-- Specificity of the match
-- For court rulings: relevance of the verdict/decision to the query
-- For case documents: relevance of the content to the query
+Weź pod uwagę:
+- Jak bezpośrednio dokument odpowiada na zapytanie
+- Trafność prawną i możliwość zastosowania
+- Szczegółowość dopasowania
+- Dla orzeczeń sądowych: trafność wyroku/decyzji względem zapytania
+- Dla dokumentów sprawy: trafność treści względem zapytania
 
-Return rankings for ALL documents.`,
+Zwróć rankingi dla WSZYSTKICH dokumentów.`,
     });
 
     // Create a map of index to new score
@@ -180,31 +180,33 @@ Return rankings for ALL documents.`,
  * Unified RAG search tool that can search both case documents and court rulings
  */
 export const ragSearch = tool({
-  description: `Search through knowledge bases using semantic search with LLM reranking. Can search:
-- Case documents: PDFs and documents uploaded to the current case/workspace
-- Court rulings: Database of court decisions and verdicts from administrative courts
+  description: `Przeszukuj bazy wiedzy używając wyszukiwania semantycznego z rerankingiem LLM. Może przeszukiwać:
+- Dokumenty sprawy: pliki PDF i dokumenty przesłane do bieżącej sprawy/przestrzeni roboczej
+- Orzeczenia sądowe: baza orzeczeń i wyroków sądów administracyjnych
 
-Use this to find relevant information for legal research, case analysis, or answering questions about administrative law.`,
+Użyj tego narzędzia do znajdowania istotnych informacji do badań prawnych, analizy spraw lub odpowiadania na pytania dotyczące prawa administracyjnego.`,
   inputSchema: z.object({
-    query: z.string().describe("The search query to find relevant content"),
+    query: z
+      .string()
+      .describe("Zapytanie wyszukiwania do znalezienia istotnej treści"),
     source: searchSourceSchema
       .default("all")
       .describe(
-        "Where to search: 'case_documents' for uploaded PDFs, 'court_rulings' for court decisions, 'all' for both"
+        "Gdzie szukać: 'case_documents' dla przesłanych PDF-ów, 'court_rulings' dla orzeczeń sądowych, 'all' dla obu"
       ),
     caseId: z
       .string()
       .uuid()
       .optional()
       .describe(
-        "Optional case ID to search within. If not provided, uses the default case."
+        "Opcjonalne ID sprawy do przeszukania. Jeśli nie podano, używa domyślnej sprawy."
       ),
     limit: z
       .number()
       .min(1)
       .max(MAX_RESULTS_LIMIT)
       .default(DEFAULT_RESULTS_LIMIT)
-      .describe("Maximum number of results per source (default: 5)"),
+      .describe("Maksymalna liczba wyników na źródło (domyślnie: 5)"),
   }),
   execute: async ({
     query,
@@ -218,7 +220,7 @@ Use this to find relevant information for legal research, case analysis, or answ
 
       if (!queryEmbedding) {
         return {
-          error: "Failed to generate embedding for query",
+          error: "Nie udało się wygenerować embeddingu dla zapytania",
           results: [],
         };
       }
@@ -248,7 +250,7 @@ Use this to find relevant information for legal research, case analysis, or answ
 
       if (candidates.length === 0) {
         return {
-          message: "No relevant content found for your query",
+          message: "Nie znaleziono istotnej treści dla tego zapytania",
           results: [],
         };
       }
@@ -273,13 +275,13 @@ Use this to find relevant information for legal research, case analysis, or answ
       const finalResults = rerankedResults.slice(0, finalLimit);
 
       return {
-        message: `Found ${finalResults.length} relevant result(s)`,
+        message: `Znaleziono ${finalResults.length} trafny(ch) wynik(ów)`,
         results: finalResults,
       };
     } catch (error) {
       console.error("RAG search failed:", error);
       return {
-        error: "Failed to perform search",
+        error: "Nie udało się wykonać wyszukiwania",
         results: [],
       };
     }

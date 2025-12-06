@@ -10,12 +10,9 @@ import { db } from "@/lib/db/drizzle";
  */
 export const getCourtRuling = tool({
   description:
-    "Get the full details of a court ruling by its ID. Use this when you need to read the complete verdict, result content, or metadata of a specific court ruling. Returns all available information including judges, dates, and full text content.",
+    "Pobierz pełne szczegóły orzeczenia sądowego po jego ID. Użyj tego, gdy potrzebujesz przeczytać pełny wyrok, treść rozstrzygnięcia lub metadane konkretnego orzeczenia. Zwraca wszystkie dostępne informacje, w tym sędziów, daty i pełną treść.",
   inputSchema: z.object({
-    rulingId: z
-      .string()
-      .uuid()
-      .describe("The ID of the court ruling to retrieve"),
+    rulingId: z.string().uuid().describe("ID orzeczenia sądowego do pobrania"),
   }),
   execute: async ({ rulingId }) => {
     try {
@@ -41,7 +38,7 @@ export const getCourtRuling = tool({
 
       if (!ruling) {
         return {
-          error: `Court ruling with ID "${rulingId}" not found`,
+          error: `Nie znaleziono orzeczenia sądowego o ID "${rulingId}"`,
         };
       }
 
@@ -66,7 +63,7 @@ export const getCourtRuling = tool({
     } catch (error) {
       console.error("[getCourtRuling] Failed with error:", error);
       return {
-        error: "Failed to retrieve court ruling",
+        error: "Nie udało się pobrać orzeczenia sądowego",
       };
     }
   },

@@ -153,38 +153,41 @@ function PureMultimodalInput({
     resetHeight,
   ]);
 
-  const uploadFile = useCallback(async (file: File) => {
-    const formData = new FormData();
-    formData.append("file", file);
-    if (caseId) {
-      formData.append("caseId", caseId);
-    }
-
-    try {
-      const response = await fetch("/api/files/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        const { url, pathname, contentType, documentId, processingStatus } =
-          data;
-
-        return {
-          url,
-          name: pathname,
-          contentType,
-          documentId,
-          processingStatus: processingStatus as ProcessingStatus,
-        };
+  const uploadFile = useCallback(
+    async (file: File) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      if (caseId) {
+        formData.append("caseId", caseId);
       }
-      const { error } = await response.json();
-      toast.error(error);
-    } catch (_error) {
-      toast.error("Failed to upload file, please try again!");
-    }
-  }, [caseId]);
+
+      try {
+        const response = await fetch("/api/files/upload", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const { url, pathname, contentType, documentId, processingStatus } =
+            data;
+
+          return {
+            url,
+            name: pathname,
+            contentType,
+            documentId,
+            processingStatus: processingStatus as ProcessingStatus,
+          };
+        }
+        const { error } = await response.json();
+        toast.error(error);
+      } catch (_error) {
+        toast.error("Failed to upload file, please try again!");
+      }
+    },
+    [caseId]
+  );
 
   // Handle status changes from polling
   const handleStatusChange = useCallback(
@@ -332,7 +335,7 @@ function PureMultimodalInput({
   );
 
   return (
-    <div 
+    <div
       className={cn("relative flex w-full flex-col gap-4", className)}
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}

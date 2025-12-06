@@ -22,11 +22,12 @@ import type { VisibilityType } from "@/components/visibility-selector";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
+import { createDocument } from "@/lib/ai/tools/create-document";
 import { createGenerateDecisionDocxTool } from "@/lib/ai/tools/generate-decision-docx";
-
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
+import { updateDocument } from "@/lib/ai/tools/update-document";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
   createStreamId,
@@ -78,13 +79,13 @@ function convertFilePartsToText(messages: UIMessage[]): UIMessage[] {
             name: string;
             documentId: string;
           };
-          return `- Document "${filePart.name}" (ID: ${filePart.documentId})`;
+          return `- Dokument "${filePart.name}" (ID: ${filePart.documentId})`;
         })
         .join("\n");
 
       const fileNotice = {
         type: "text" as const,
-        text: `[User uploaded the following document(s):\n${fileDescriptions}\n\nUse the ragSearch tool to find specific information (set source to 'case_documents'), or getDocument tool to read the full content of a document.]`,
+        text: `[Użytkownik przesłał następujący(e) dokument(y):\n${fileDescriptions}\n\nUżyj narzędzia ragSearch, aby znaleźć konkretne informacje (ustaw source na 'case_documents'), lub narzędzia getDocument, aby przeczytać pełną treść dokumentu.]`,
       };
 
       return {
@@ -97,13 +98,13 @@ function convertFilePartsToText(messages: UIMessage[]): UIMessage[] {
     const fileNames = allFileParts
       .map((part) => {
         const filePart = part as unknown as { name?: string };
-        return filePart.name || "unknown file";
+        return filePart.name || "nieznany plik";
       })
       .join(", ");
 
     const fileNotice = {
       type: "text" as const,
-      text: `[User uploaded file(s): ${fileNames}. WARNING: These files are still being processed and do NOT have a document ID yet. Do NOT attempt to use getDocument or ragSearch tools for these files - they will fail. Please inform the user that the files are still being processed and ask them to wait a moment before trying again.]`,
+      text: `[Użytkownik przesłał plik(i): ${fileNames}. UWAGA: Te pliki są nadal przetwarzane i NIE mają jeszcze ID dokumentu. NIE próbuj używać narzędzi getDocument ani ragSearch dla tych plików - zakończą się niepowodzeniem. Poinformuj użytkownika, że pliki są nadal przetwarzane i poproś o chwilę cierpliwości przed ponowną próbą.]`,
     };
 
     return {
@@ -267,6 +268,12 @@ export async function POST(request: Request) {
     // Create generateDecisionDocx tool with chatId context
     const generateDecisionDocx = createGenerateDecisionDocxTool(id);
 
+    // Create document tools with session and dataStream context
+    const createDocumentTool = (dataStream: any) =>
+      createDocument({ session, dataStream });
+    const updateDocumentTool = (dataStream: any) =>
+      updateDocument({ session, dataStream });
+
     let finalMergedUsage: AppUsage | undefined;
 
     const stream = createUIMessageStream({
@@ -281,6 +288,8 @@ export async function POST(request: Request) {
             "getDocument",
             "getCourtRuling",
             "generateDecisionDocx",
+            "createDocument",
+            "updateDocument",
           ],
           experimental_transform: smoothStream({ chunking: "word" }),
           tools: {
@@ -288,6 +297,8 @@ export async function POST(request: Request) {
             getDocument,
             getCourtRuling,
             generateDecisionDocx,
+            createDocument: createDocumentTool(dataStream),
+            updateDocument: updateDocumentTool(dataStream),
           },
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,

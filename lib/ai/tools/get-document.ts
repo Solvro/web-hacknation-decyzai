@@ -7,12 +7,9 @@ import { db } from "@/lib/db/drizzle";
 
 export const getDocument = tool({
   description:
-    "Get the full content of a document by its ID. Use this when you need to read the complete text of a specific document rather than searching for specific information. Returns document metadata and all text content organized by page.",
+    "Pobierz pełną treść dokumentu po jego ID. Użyj tego, gdy potrzebujesz przeczytać pełny tekst konkretnego dokumentu, a nie szukać konkretnych informacji. Zwraca metadane dokumentu i całą treść tekstową uporządkowaną według stron.",
   inputSchema: z.object({
-    documentId: z
-      .string()
-      .uuid()
-      .describe("The ID of the document to retrieve"),
+    documentId: z.string().uuid().describe("ID dokumentu do pobrania"),
   }),
   execute: async ({ documentId }) => {
     console.log(
@@ -44,7 +41,7 @@ export const getDocument = tool({
 
       if (!document) {
         return {
-          error: `Document with ID "${documentId}" not found`,
+          error: `Nie znaleziono dokumentu o ID "${documentId}"`,
         };
       }
 
@@ -55,7 +52,7 @@ export const getDocument = tool({
       );
       if (document.processingStatus === "pending") {
         return {
-          error: "Document is still being processed. Please try again later.",
+          error: "Dokument jest nadal przetwarzany. Spróbuj ponownie później.",
           document: {
             id: document.id,
             title: document.title,
@@ -68,7 +65,7 @@ export const getDocument = tool({
       if (document.processingStatus === "failed") {
         return {
           error:
-            "Document processing failed. The content could not be extracted.",
+            "Przetwarzanie dokumentu nie powiodło się. Nie udało się wyodrębnić treści.",
           document: {
             id: document.id,
             title: document.title,
@@ -95,7 +92,7 @@ export const getDocument = tool({
       if (chunks.length === 0) {
         return {
           error:
-            "No content found for this document. It may still be processing.",
+            "Nie znaleziono treści dla tego dokumentu. Może nadal być przetwarzany.",
           document: {
             id: document.id,
             title: document.title,
@@ -152,7 +149,7 @@ export const getDocument = tool({
         error instanceof Error ? error.stack : "N/A"
       );
       return {
-        error: "Failed to retrieve document",
+        error: "Nie udało się pobrać dokumentu",
       };
     }
   },
