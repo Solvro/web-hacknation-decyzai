@@ -199,6 +199,7 @@ const PurePreviewMessage = ({
                                         signature: string;
                                         court: string | null;
                                         verdict: string | null;
+                                        sourceUrl: string | null;
                                         relevanceScore: number;
                                       },
                                   idx: number
@@ -224,7 +225,19 @@ const PurePreviewMessage = ({
                                     ) : (
                                       <>
                                         <div className="font-medium">
-                                          ⚖️ {result.signature}
+                                          ⚖️{" "}
+                                          {result.sourceUrl ? (
+                                            <a
+                                              className="text-blue-600 hover:underline dark:text-blue-400"
+                                              href={result.sourceUrl}
+                                              rel="noopener noreferrer"
+                                              target="_blank"
+                                            >
+                                              {result.signature}
+                                            </a>
+                                          ) : (
+                                            result.signature
+                                          )}
                                           {result.court && ` - ${result.court}`}
                                         </div>
                                         <div className="mt-1 line-clamp-3 text-muted-foreground">

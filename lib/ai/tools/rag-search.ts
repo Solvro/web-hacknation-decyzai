@@ -69,6 +69,7 @@ interface CourtRulingResult {
   court: string | null;
   rulingDate: Date | null;
   verdict: string | null;
+  sourceUrl: string | null;
   relevanceScore: number;
 }
 
@@ -370,6 +371,7 @@ async function searchCourtRulings(
       court: courtRuling.court,
       rulingDate: courtRuling.rulingDate,
       verdict: courtRuling.verdict,
+      sourceUrl: courtRuling.sourceUrl,
       similarity,
     })
     .from(courtRuling)
@@ -384,6 +386,7 @@ async function searchCourtRulings(
     court: r.court,
     rulingDate: r.rulingDate,
     verdict: r.verdict,
+    sourceUrl: r.sourceUrl,
     relevanceScore:
       Math.round(r.similarity * SCORE_PRECISION) / SCORE_PRECISION,
   }));
