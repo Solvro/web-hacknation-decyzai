@@ -150,6 +150,7 @@ export function Chat({
     <>
       <div className="overscroll-behavior-contain flex h-dvh min-w-0 touch-pan-y flex-col bg-background">
         <ChatHeader
+          caseId={caseId}
           chatId={id}
           isReadonly={isReadonly}
           selectedVisibilityType={initialVisibilityType}

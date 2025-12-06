@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { useSWRConfig } from "swr";
 import { useLocalStorage, useWindowSize } from "usehooks-ts";
 import { useAttachmentsProcessingStatus } from "@/features/documents/hooks/use-attachments-processing-status";
 import type { Attachment, ChatMessage, ProcessingStatus } from "@/lib/types";
@@ -28,7 +29,6 @@ import {
   PromptInputTools,
 } from "./elements/prompt-input";
 import { ArrowUpIcon, PaperclipIcon, StopIcon } from "./icons";
-import { PreviewAttachment } from "./preview-attachment";
 import { SuggestedActions } from "./suggested-actions";
 import { Button } from "./ui/button";
 import type { VisibilityType } from "./visibility-selector";
@@ -66,6 +66,7 @@ function PureMultimodalInput({
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { width } = useWindowSize();
+  const { mutate } = useSWRConfig();
 
   const adjustHeight = useCallback(() => {
     if (textareaRef.current) {
@@ -189,7 +190,6 @@ function PureMultimodalInput({
     [caseId]
   );
 
-  // Handle status changes from polling
   const handleStatusChange = useCallback(
     (documentId: string, newStatus: ProcessingStatus) => {
       setAttachments((current) =>
@@ -247,17 +247,27 @@ function PureMultimodalInput({
           ...currentAttachments,
           ...successfullyUploadedAttachments,
         ]);
+
+        if (caseId && successfullyUploadedAttachments.length > 0) {
+          console.log("Revalidating documents for case:", caseId);
+          await mutate(`/api/cases/${caseId}/documents`, undefined, {
+            revalidate: true,
+            rollbackOnError: false,
+            populateCache: false,
+          });
+        }
       } catch (error) {
         console.error("Error uploading files!", error);
       } finally {
         setUploadQueue([]);
+
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
       }
     },
-    [setAttachments, uploadFile]
+    [setAttachments, uploadFile, caseId, mutate]
   );
-
-  // PDF paste is not practical (users typically use file picker),
-  // so we don't handle paste events for attachments
 
   const [isDragging, setIsDragging] = useState(false);
   const dragCounterRef = useRef(0);
@@ -325,13 +335,22 @@ function PureMultimodalInput({
           ...currentAttachments,
           ...successfullyUploadedAttachments,
         ]);
+
+        if (caseId && successfullyUploadedAttachments.length > 0) {
+          console.log("Revalidating documents for case (drag&drop):", caseId);
+          await mutate(`/api/cases/${caseId}/documents`, undefined, {
+            revalidate: true,
+            rollbackOnError: false,
+            populateCache: false,
+          });
+        }
       } catch (error) {
         console.error("Error uploading files!", error);
       } finally {
         setUploadQueue([]);
       }
     },
-    [caseId, setAttachments, uploadFile]
+    [caseId, setAttachments, uploadFile, mutate]
   );
 
   return (
@@ -400,39 +419,6 @@ function PureMultimodalInput({
           }
         }}
       >
-        {(attachments.length > 0 || uploadQueue.length > 0) && (
-          <div
-            className="flex flex-row items-end gap-2 overflow-x-scroll"
-            data-testid="attachments-preview"
-          >
-            {attachments.map((attachment) => (
-              <PreviewAttachment
-                attachment={attachment}
-                key={attachment.url}
-                onRemove={() => {
-                  setAttachments((currentAttachments) =>
-                    currentAttachments.filter((a) => a.url !== attachment.url)
-                  );
-                  if (fileInputRef.current) {
-                    fileInputRef.current.value = "";
-                  }
-                }}
-              />
-            ))}
-
-            {uploadQueue.map((filename) => (
-              <PreviewAttachment
-                attachment={{
-                  url: "",
-                  name: filename,
-                  contentType: "",
-                }}
-                isUploading={true}
-                key={filename}
-              />
-            ))}
-          </div>
-        )}
         <div className="flex flex-row items-start gap-1 sm:gap-2">
           <PromptInputTextarea
             autoFocus

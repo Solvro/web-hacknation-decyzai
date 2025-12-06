@@ -43,6 +43,11 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
     fetcher
   );
 
+  // Check if we're in a chat view (has chatId) or case detail view
+  const isInChatView = !!activeChatId;
+  const backHref = isInChatView ? `/cases/${caseId}` : "/cases";
+  const backLabel = isInChatView ? "Powrót do sprawy" : "Powrót do spraw";
+
   const handleNewChat = async () => {
     try {
       const response = await fetch(`/api/cases/${caseId}/chats`, {
@@ -69,14 +74,14 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
         <SidebarMenu>
           <div className="flex flex-col gap-2">
             <Link
-              href="/cases"
+              href={backHref}
               onClick={() => {
                 setOpenMobile(false);
               }}
             >
               <Button className="w-full justify-start gap-2" variant="ghost">
                 <ArrowLeftIcon className="h-4 w-4" />
-                <span className="font-medium">Powrót do spraw</span>
+                <span className="font-medium">{backLabel}</span>
               </Button>
             </Link>
 

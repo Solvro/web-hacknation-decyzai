@@ -39,18 +39,19 @@ interface CaseDocumentsListProps {
   caseId: string;
   onDocumentDeleted?: () => void;
   refetchRef?: MutableRefObject<(() => void) | null>;
+  compact?: boolean;
 }
 
 export function CaseDocumentsList({
   caseId,
   onDocumentDeleted,
   refetchRef,
+  compact = false,
 }: CaseDocumentsListProps) {
   const { documents, isLoading, error, refetch } = useCaseDocuments(caseId);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [documentToDelete, setDocumentToDelete] = useState<string | null>(null);
 
-  // Expose refetch function via ref
   useEffect(() => {
     if (refetchRef) {
       refetchRef.current = refetch;
@@ -79,6 +80,14 @@ export function CaseDocumentsList({
   };
 
   if (isLoading) {
+    if (compact) {
+      return (
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+          Ładowanie dokumentów...
+        </div>
+      );
+    }
     return (
       <Card className="flex h-full flex-col">
         <CardHeader className="flex-shrink-0">
@@ -95,6 +104,13 @@ export function CaseDocumentsList({
   }
 
   if (error) {
+    if (compact) {
+      return (
+        <div className="py-8 text-center text-red-500">
+          Błąd podczas ładowania dokumentów
+        </div>
+      );
+    }
     return (
       <Card className="flex h-full flex-col">
         <CardHeader className="flex-shrink-0">
@@ -109,33 +125,49 @@ export function CaseDocumentsList({
     );
   }
 
+  const content = (
+    <>
+      {!documents || documents.length === 0 ? (
+        <div className="py-8 text-center text-muted-foreground">
+          Brak dokumentów
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {documents.map((doc) => (
+            <DocumentItem
+              document={doc}
+              isDeleting={deletingId === doc.id}
+              key={doc.id}
+              onDelete={() => setDocumentToDelete(doc.id)}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <>
-      <Card className="flex h-full flex-col">
-        <CardHeader className="flex-shrink-0">
-          <CardTitle className="text-lg">
-            Dokumenty ({documents?.length ?? 0})
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="min-h-0 flex-1 overflow-y-auto">
-          {!documents || documents.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">
-              Brak dokumentów
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {documents.map((doc) => (
-                <DocumentItem
-                  document={doc}
-                  isDeleting={deletingId === doc.id}
-                  key={doc.id}
-                  onDelete={() => setDocumentToDelete(doc.id)}
-                />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {compact ? (
+        <div className="space-y-4">
+          <div className="text-muted-foreground text-sm">
+            {documents?.length ?? 0}{" "}
+            {documents?.length === 1 ? "dokument" : "dokumentów"}
+          </div>
+          {content}
+        </div>
+      ) : (
+        <Card className="flex h-full flex-col">
+          <CardHeader className="flex-shrink-0">
+            <CardTitle className="text-lg">
+              Dokumenty ({documents?.length ?? 0})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="min-h-0 flex-1 overflow-y-auto">
+            {content}
+          </CardContent>
+        </Card>
+      )}
 
       <AlertDialog
         onOpenChange={(open) => !open && setDocumentToDelete(null)}
