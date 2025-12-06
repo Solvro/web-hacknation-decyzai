@@ -1,4 +1,4 @@
-export const DEFAULT_CHAT_MODEL: string = "chat-model";
+export const DEFAULT_CHAT_MODEL: string = "gpt-4o-mini";
 
 export type ChatModel = {
   id: string;
@@ -8,14 +8,8 @@ export type ChatModel = {
 
 export const chatModels: ChatModel[] = [
   {
-    id: "chat-model",
-    name: "GPT-4o",
-    description: "Advanced multimodal model with vision and text capabilities",
-  },
-  {
-    id: "chat-model-reasoning",
-    name: "o1-mini",
-    description:
-      "Uses advanced chain-of-thought reasoning for complex problems",
+    id: "gpt-4o-mini",
+    name: "GPT-4o Mini",
+    description: "Fast and efficient model for most tasks",
   },
 ];
