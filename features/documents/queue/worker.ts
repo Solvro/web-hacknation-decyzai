@@ -6,6 +6,7 @@ import { chunkDocument } from "@/lib/chunk";
 import { db } from "@/lib/db/drizzle";
 import { embedTexts } from "@/lib/embed";
 import { extractPdfFromUrl } from "@/lib/pdf";
+import { extractPdfWithOcrFromUrl } from "@/lib/pdf/ocr";
 import { documentSummaryQueue } from "@/lib/queue/document-summary/queue";
 import { type PdfProcessingJobData, pdfProcessingQueue } from "./queue";
 
@@ -30,11 +31,49 @@ export const pdfWorker = new Worker<PdfProcessingJobData>(
         .where(eq(caseDocument.id, documentId));
 
       // 2. Fetch and parse PDF
-      const { pages, pageCount } = await extractPdfFromUrl(fileUrl);
+      let { pages, pageCount } = await extractPdfFromUrl(fileUrl);
 
       console.log(
-        `[PDF Worker] Extracted ${pages.length} pages from document ${documentId}`
+        `[PDF Worker] Extracted ${pages.length} pages from document ${documentId} (pageCount: ${pageCount})`
       );
+
+      // 2b. If no text was extracted, use OCR (scanned PDF)
+      // This triggers when:
+      // - pages array is empty (no text could be extracted)
+      // - OR pages exist but all have empty text content
+      const hasTextContent = pages.some((p) => p.text.trim().length > 0);
+      if (!hasTextContent) {
+        console.log(
+          `[PDF Worker] No text content found in document ${documentId}, attempting OCR...`
+        );
+
+        // Update status to indicate OCR processing
+        await db
+          .update(caseDocument)
+          .set({
+            processingStatus: "extracting",
+            processingError: "Przetwarzanie OCR - dokument jest skanem",
+            updatedAt: new Date(),
+          })
+          .where(eq(caseDocument.id, documentId));
+
+        const ocrResult = await extractPdfWithOcrFromUrl(fileUrl);
+        pages = ocrResult.pages;
+        pageCount = ocrResult.pageCount;
+
+        console.log(
+          `[PDF Worker] OCR extracted ${pages.length} pages with text from document ${documentId}`
+        );
+
+        // Clear the processing error after successful OCR
+        await db
+          .update(caseDocument)
+          .set({
+            processingError: null,
+            updatedAt: new Date(),
+          })
+          .where(eq(caseDocument.id, documentId));
+      }
 
       // 3. Update page count
       await db
