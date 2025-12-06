@@ -222,6 +222,7 @@ export async function getChatsByUserId({
       hasMore,
     };
   } catch (_error) {
+    console.error("faile dto get by user id", _error);
     throw new ChatSDKError(
       "bad_request:database",
       "Failed to get chats by user id"

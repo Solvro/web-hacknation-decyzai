@@ -22,3 +22,5 @@ CREATE TABLE "CourtRuling" (
 );
 --> statement-breakpoint
 CREATE INDEX "court_ruling_embedding_idx" ON "CourtRuling" USING hnsw ("embedding" vector_cosine_ops);
+ALTER TABLE "Chat"
+ADD COLUMN "caseId" uuid;
