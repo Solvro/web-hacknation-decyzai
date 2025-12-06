@@ -2,12 +2,12 @@ import { and, desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/app/(auth)/auth";
-import { chat } from "@/lib/db/schema";
 import { db } from "@/lib/db/drizzle";
+import { chat } from "@/lib/db/schema";
 
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -24,12 +24,7 @@ export async function GET(
         createdAt: chat.createdAt,
       })
       .from(chat)
-      .where(
-        and(
-          eq(chat.userId, session.user.id),
-          eq(chat.caseId, id)
-        )
-      )
+      .where(and(eq(chat.userId, session.user.id), eq(chat.caseId, id)))
       .orderBy(desc(chat.createdAt));
 
     return NextResponse.json(chats);
@@ -37,14 +32,14 @@ export async function GET(
     console.error("Error fetching case chats:", error);
     return NextResponse.json(
       { error: "Failed to fetch chats" },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }
 
 export async function POST(
   _request: Request,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -71,7 +66,7 @@ export async function POST(
     console.error("Error creating chat:", error);
     return NextResponse.json(
       { error: "Failed to create chat" },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }

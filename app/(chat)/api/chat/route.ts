@@ -210,7 +210,7 @@ export async function POST(request: Request) {
       }
       // Only fetch messages if chat already exists
       messagesFromDb = await getMessagesByChatId({ id });
-      
+
       // If this is the first message and chat has default title, update it
       if (messagesFromDb.length === 0 && chat.title === "Nowy czat") {
         const title = await generateTitleFromUserMessage({

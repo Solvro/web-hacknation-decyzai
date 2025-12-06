@@ -10,7 +10,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
-import { chat, user } from "@/lib/db/schema";
+import { user } from "@/lib/db/schema";
 
 /**
  * Status sprawy administracyjnej

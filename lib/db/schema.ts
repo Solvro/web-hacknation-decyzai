@@ -11,8 +11,8 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import type { AppUsage } from "../usage";
 import { administrativeCase } from "@/features/cases/db";
+import type { AppUsage } from "../usage";
 
 export const user = pgTable("User", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),

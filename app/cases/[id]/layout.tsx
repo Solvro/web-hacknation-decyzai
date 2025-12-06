@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
 import Script from "next/script";
 import { Suspense } from "react";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { DataStreamProvider } from "@/components/data-stream-provider";
 import { auth } from "@/app/(auth)/auth";
+import { DataStreamProvider } from "@/components/data-stream-provider";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { CaseDetailSidebar } from "@/features/cases/components/case-detail-sidebar";
 
 export default function CaseDetailLayout({

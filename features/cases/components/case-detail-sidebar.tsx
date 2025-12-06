@@ -4,9 +4,8 @@ import { ArrowLeftIcon, MessageSquareIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { User } from "next-auth";
-import { useEffect, useState } from "react";
 import useSWR from "swr";
-
+import { SidebarUserNav } from "@/components/sidebar-user-nav";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -21,7 +20,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { SidebarUserNav } from "@/components/sidebar-user-nav";
 import { useCase } from "@/features/cases/hooks/use-case";
 
 interface Chat {
@@ -38,7 +36,7 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
   const { setOpenMobile } = useSidebar();
   const caseId = params.id as string;
   const activeChatId = params.chatId as string | undefined;
-  
+
   const { data: caseItem } = useCase(caseId);
   const { data: chats, mutate } = useSWR<Chat[]>(
     caseId ? `/api/cases/${caseId}/chats` : null,
@@ -52,7 +50,9 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
         headers: { "Content-Type": "application/json" },
       });
 
-      if (!response.ok) throw new Error("Failed to create chat");
+      if (!response.ok) {
+        throw new Error("Failed to create chat");
+      }
 
       const newChat = await response.json();
       mutate();
@@ -64,7 +64,7 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
   };
 
   return (
-    <Sidebar collapsible="none" className="border-r h-screen">
+    <Sidebar className="h-screen border-r" collapsible="none">
       <SidebarHeader>
         <SidebarMenu>
           <div className="flex flex-col gap-2">
@@ -74,18 +74,20 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
                 setOpenMobile(false);
               }}
             >
-              <Button variant="ghost" className="w-full justify-start gap-2">
+              <Button className="w-full justify-start gap-2" variant="ghost">
                 <ArrowLeftIcon className="h-4 w-4" />
                 <span className="font-medium">Powrót do spraw</span>
               </Button>
             </Link>
-            
+
             {caseItem && (
               <div className="px-2 py-1">
                 <div className="text-muted-foreground text-xs">Sprawa</div>
-                <div className="font-semibold text-sm">{caseItem.caseNumber}</div>
+                <div className="font-semibold text-sm">
+                  {caseItem.caseNumber}
+                </div>
                 {caseItem.title && (
-                  <div className="text-muted-foreground text-xs truncate">
+                  <div className="truncate text-muted-foreground text-xs">
                     {caseItem.title}
                   </div>
                 )}
@@ -101,10 +103,10 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
             <SidebarGroupLabel>Czaty do sprawy</SidebarGroupLabel>
             {user && (
               <Button
+                className="h-6 w-6"
                 onClick={handleNewChat}
                 size="icon"
                 variant="ghost"
-                className="h-6 w-6"
               >
                 <PlusIcon className="h-4 w-4" />
               </Button>
@@ -119,7 +121,10 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
               ) : (
                 chats.map((chat) => (
                   <SidebarMenuItem key={chat.id}>
-                    <SidebarMenuButton asChild isActive={chat.id === activeChatId}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={chat.id === activeChatId}
+                    >
                       <Link
                         href={`/cases/${caseId}/chat/${chat.id}`}
                         onClick={() => {
