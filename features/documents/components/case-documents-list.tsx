@@ -1,6 +1,12 @@
 "use client";
 
-import { FileIcon, FileTextIcon, Loader2Icon, TrashIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  FileIcon,
+  FileTextIcon,
+  Loader2Icon,
+  TrashIcon,
+} from "lucide-react";
 import { type MutableRefObject, useEffect, useState } from "react";
 import { Response } from "@/components/elements/response";
 import {
@@ -16,6 +22,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import type { CaseDocument } from "@/features/documents/db";
 import { useCaseDocuments } from "@/features/documents/hooks/use-case-documents";
 import {
@@ -241,9 +252,17 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
         </div>
 
         {document.aiSummary && (
-          <div className="prose prose-sm mt-2 max-w-none text-muted-foreground">
-            <Response>{document.aiSummary}</Response>
-          </div>
+          <Collapsible className="mt-2" defaultOpen={false}>
+            <CollapsibleTrigger className="flex w-full items-center gap-1 text-muted-foreground text-sm hover:text-foreground">
+              <ChevronDownIcon className="h-4 w-4 transition-transform [[data-state=open]_&]:rotate-180" />
+              <span>Pokaż streszczenie AI</span>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="prose prose-sm mt-2 max-w-none text-muted-foreground">
+                <Response>{document.aiSummary}</Response>
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         )}
 
         {document.fileUrl && (

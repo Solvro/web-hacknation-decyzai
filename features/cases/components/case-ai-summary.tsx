@@ -4,6 +4,7 @@ import {
   AlertTriangleIcon,
   BrainIcon,
   CheckCircleIcon,
+  ChevronDownIcon,
   ClockIcon,
   ShieldAlertIcon,
 } from "lucide-react";
@@ -11,6 +12,11 @@ import {
 import { Response } from "@/components/elements/response";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdministrativeCase } from "@/features/cases/db";
@@ -105,72 +111,87 @@ export function CaseAiSummary({ caseItem }: CaseAiSummaryProps) {
     : null;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <BrainIcon className="h-5 w-5 text-primary" />
-            <CardTitle className="text-lg">Analiza AI</CardTitle>
-          </div>
-          {caseItem.aiSummaryUpdatedAt && (
-            <span className="text-muted-foreground text-xs">
-              Aktualizacja:{" "}
-              {new Date(caseItem.aiSummaryUpdatedAt).toLocaleDateString(
-                "pl-PL",
-                {
-                  day: "numeric",
-                  month: "short",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }
-              )}
-            </span>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Risk Assessment Section */}
-        {hasRiskAssessment && riskLevel && caseItem.aiRiskScore !== null && (
-          <div className="space-y-3">
+    <Collapsible asChild defaultOpen={false}>
+      <Card>
+        <CollapsibleTrigger asChild>
+          <CardHeader className="cursor-pointer transition-colors hover:bg-accent/50">
             <div className="flex items-center justify-between">
-              <h4 className="font-medium text-sm">Ocena ryzyka</h4>
-              <Badge className={`${riskLevel.bgColor} ${riskLevel.color}`}>
-                {riskLevel.icon}
-                <span className="ml-1">{riskLevel.label}</span>
-              </Badge>
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Poziom ryzyka</span>
-                <span className="font-medium">{caseItem.aiRiskScore}/100</span>
+              <div className="flex items-center gap-2">
+                <BrainIcon className="h-5 w-5 text-primary" />
+                <CardTitle className="text-lg">Analiza AI</CardTitle>
+                <ChevronDownIcon className="h-4 w-4 text-muted-foreground transition-transform [[data-state=open]_&]:rotate-180" />
               </div>
-              <Progress
-                className={getProgressColor(caseItem.aiRiskScore)}
-                value={caseItem.aiRiskScore}
-              />
+              {caseItem.aiSummaryUpdatedAt && (
+                <span className="text-muted-foreground text-xs">
+                  Aktualizacja:{" "}
+                  {new Date(caseItem.aiSummaryUpdatedAt).toLocaleDateString(
+                    "pl-PL",
+                    {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }
+                  )}
+                </span>
+              )}
             </div>
-            {caseItem.aiRiskAssessment && (
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {caseItem.aiRiskAssessment}
-              </p>
+          </CardHeader>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <CardContent className="space-y-6">
+            {/* Risk Assessment Section */}
+            {hasRiskAssessment &&
+              riskLevel &&
+              caseItem.aiRiskScore !== null && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium text-sm">Ocena ryzyka</h4>
+                    <Badge
+                      className={`${riskLevel.bgColor} ${riskLevel.color}`}
+                    >
+                      {riskLevel.icon}
+                      <span className="ml-1">{riskLevel.label}</span>
+                    </Badge>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">
+                        Poziom ryzyka
+                      </span>
+                      <span className="font-medium">
+                        {caseItem.aiRiskScore}/100
+                      </span>
+                    </div>
+                    <Progress
+                      className={getProgressColor(caseItem.aiRiskScore)}
+                      value={caseItem.aiRiskScore}
+                    />
+                  </div>
+                  {caseItem.aiRiskAssessment && (
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      {caseItem.aiRiskAssessment}
+                    </p>
+                  )}
+                </div>
+              )}
+
+            {/* Separator if both sections exist */}
+            {hasRiskAssessment && hasAiSummary && <div className="border-t" />}
+
+            {/* AI Summary Section */}
+            {hasAiSummary && (
+              <div className="space-y-3">
+                <h4 className="font-medium text-sm">Streszczenie sprawy</h4>
+                <div className="prose prose-sm max-w-none text-muted-foreground">
+                  <Response>{caseItem.aiSummary}</Response>
+                </div>
+              </div>
             )}
-          </div>
-        )}
-
-        {/* Separator if both sections exist */}
-        {hasRiskAssessment && hasAiSummary && <div className="border-t" />}
-
-        {/* AI Summary Section */}
-        {hasAiSummary && (
-          <div className="space-y-3">
-            <h4 className="font-medium text-sm">Streszczenie sprawy</h4>
-            <div className="prose prose-sm max-w-none text-muted-foreground">
-              <Response>{caseItem.aiSummary}</Response>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          </CardContent>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
   );
 }
 
