@@ -2,7 +2,14 @@ import useSWR from "swr";
 
 import type { CaseDocument } from "@/features/documents/db";
 
-const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const fetcher = async (url: string) => {
+  const res = await fetch(url);
+  if (!res.ok) {
+    const error = new Error("Failed to fetch documents");
+    throw error;
+  }
+  return res.json();
+};
 
 export function useCaseDocuments(caseId: string) {
   const { data, error, mutate, isLoading } = useSWR<CaseDocument[]>(

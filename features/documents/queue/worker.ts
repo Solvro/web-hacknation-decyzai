@@ -6,7 +6,7 @@ import { chunkDocument } from "@/lib/chunk";
 import { db } from "@/lib/db/drizzle";
 import { embedTexts } from "@/lib/embed";
 import { extractPdfFromUrl } from "@/lib/pdf";
-import { documentSummaryQueue } from "../document-summary/queue";
+import { documentSummaryQueue } from "@/lib/queue/document-summary/queue";
 import { type PdfProcessingJobData, pdfProcessingQueue } from "./queue";
 
 /**

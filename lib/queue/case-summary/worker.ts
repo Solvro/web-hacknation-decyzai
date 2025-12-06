@@ -10,7 +10,7 @@ import { db } from "@/lib/db/drizzle";
 import { type CaseSummaryJobData, caseSummaryQueue } from "./queue";
 
 const CASE_SUMMARY_PROMPT = `Jesteś asystentem prawnym specjalizującym się w sprawach administracyjnych.
-Na podstawie informacji o sprawie i powiązanych dokumentach wygeneruj kompleksowe streszczenie sprawy w języku polskim.
+Na podstawie informacji o sprawie i powiązanych dokumentach wygeneruj zwięzłe streszczenie sprawy w języku polskim.
 
 Streszczenie powinno zawierać:
 1. Przedmiot sprawy i jej charakter
@@ -20,8 +20,8 @@ Streszczenie powinno zawierać:
 5. Ważne terminy i daty
 6. Potencjalne ryzyka lub kwestie wymagające uwagi
 
-Zachowaj profesjonalny ton i używaj terminologii prawniczej.
-Maksymalna długość streszczenia: 800 słów.`;
+Zachowaj profesjonalny ton i używaj terminologii prawniczej. Używaj formatowania Markdown.
+Maksymalna długość streszczenia: 300 słów.`;
 
 const CASE_TYPE_LABELS: Record<string, string> = {
   kategoryzacja_hotelu: "Kategoryzacja hotelu",

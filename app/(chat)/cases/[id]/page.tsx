@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { CaseAiSummary } from "@/features/cases/components/case-ai-summary";
 import { CaseDetailsHeader } from "@/features/cases/components/case-details-header";
 import { CaseDetailsInfo } from "@/features/cases/components/case-details-info";
 import { CaseFileUpload } from "@/features/cases/components/case-file-upload";
@@ -82,6 +83,8 @@ export default function CaseDetailsPage() {
               )}
             </CardContent>
           </Card>
+
+          <CaseAiSummary caseItem={caseItem} />
 
           <CaseFileUpload caseId={caseId} onFileUploaded={handleFileUploaded} />
         </div>

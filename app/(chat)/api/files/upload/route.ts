@@ -1,6 +1,6 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { auth } from "@/app/(auth)/auth";
@@ -69,20 +69,16 @@ async function getOrCreateDefaultCase(userId: string): Promise<string> {
   return newCase.id;
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const session = await auth();
 
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (request.body === null) {
-    return new Response("Request body is empty", { status: 400 });
-  }
-
   try {
     const formData = await request.formData();
-    const file = formData.get("file") as Blob;
+    const file = formData.get("file") as File | null;
     const caseId = formData.get("caseId") as string;
 
     if (!file) {
@@ -99,8 +95,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: errorMessage }, { status: 400 });
     }
 
-    // Get filename from formData since Blob doesn't have name property
-    const originalFilename = (formData.get("file") as File).name;
+    // Get filename and buffer from File
+    const originalFilename = file.name;
     const fileBuffer = await file.arrayBuffer();
 
     // Generate unique filename
@@ -155,7 +151,8 @@ export async function POST(request: Request) {
       console.error("Upload failed:", _error);
       return NextResponse.json({ error: "Upload failed" }, { status: 500 });
     }
-  } catch (_error) {
+  } catch (error) {
+    console.error("Failed to process request:", error);
     return NextResponse.json(
       { error: "Failed to process request" },
       { status: 500 }

@@ -19,8 +19,8 @@ Streszczenie powinno zawierać:
 4. Strony postępowania (jeśli wymienione)
 5. Główne żądania lub ustalenia
 
-Zachowaj profesjonalny ton i używaj terminologii prawniczej.
-Maksymalna długość streszczenia: 500 słów.`;
+Zachowaj profesjonalny ton i używaj terminologii prawniczej. Używaj formatowania Markdown.
+Maksymalna długość streszczenia: 200 słów.`;
 
 /**
  * Document Summary Worker

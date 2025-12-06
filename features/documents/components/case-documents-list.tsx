@@ -2,6 +2,7 @@
 
 import { FileIcon, FileTextIcon, Loader2Icon, TrashIcon } from "lucide-react";
 import { type MutableRefObject, useEffect, useState } from "react";
+import { Response } from "@/components/elements/response";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -240,8 +241,8 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
         </div>
 
         {document.aiSummary && (
-          <div className="mt-2 text-muted-foreground text-sm italic">
-            {document.aiSummary}
+          <div className="prose prose-sm mt-2 max-w-none text-muted-foreground">
+            <Response>{document.aiSummary}</Response>
           </div>
         )}
 
