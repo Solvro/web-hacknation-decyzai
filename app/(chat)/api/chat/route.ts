@@ -24,6 +24,7 @@ import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
+import { generateDecisionDocx } from "@/lib/ai/tools/generateDecisionDocx";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
@@ -275,12 +276,14 @@ export async function POST(request: Request) {
             "ragSearch",
             "getDocument",
             "getCourtRuling",
+            "generateDecisionDocx",
           ],
           experimental_transform: smoothStream({ chunking: "word" }),
           tools: {
             ragSearch,
             getDocument,
             getCourtRuling,
+            generateDecisionDocx,
           },
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,

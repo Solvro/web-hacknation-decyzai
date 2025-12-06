@@ -6,6 +6,7 @@ import {
   ChevronDownIcon,
   CircleIcon,
   ClockIcon,
+  FileCheckIcon,
   FileSearchIcon,
   FileTextIcon,
   GavelIcon,
@@ -53,6 +54,10 @@ const getToolInfo = (type: ToolUIPart["type"]) => {
     "tool-getCourtRuling": {
       name: "Pobieranie orzeczenia",
       icon: <GavelIcon className="size-4 shrink-0 text-amber-500" />,
+    },
+    "tool-generateDecisionDocx": {
+      name: "Generowanie decyzji",
+      icon: <FileCheckIcon className="size-4 shrink-0 text-purple-500" />,
     },
   };
 
