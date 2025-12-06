@@ -6,9 +6,9 @@ import { z } from "zod";
 import { auth } from "@/app/(auth)/auth";
 import { administrativeCase } from "@/features/cases/db";
 import { caseDocument } from "@/features/documents/db";
+import { pdfProcessingQueue } from "@/features/documents/queue/queue";
 import { db } from "@/lib/db/drizzle";
 import { env } from "@/lib/env";
-import { pdfProcessingQueue } from "@/features/documents/queue/queue";
 
 const s3Client = new S3Client({
   endpoint: env.S3_ENDPOINT,

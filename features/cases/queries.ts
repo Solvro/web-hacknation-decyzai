@@ -363,7 +363,11 @@ export function updateCaseAiRiskAssessment(
   aiRiskScore: number,
   aiRiskAssessment: string
 ): Promise<AdministrativeCase> {
-  return updateCase(id, { aiRiskScore, aiRiskAssessment }, { skipSummaryGeneration: true });
+  return updateCase(
+    id,
+    { aiRiskScore, aiRiskAssessment },
+    { skipSummaryGeneration: true }
+  );
 }
 
 // ============================================

@@ -21,4 +21,3 @@ export const caseSummaryQueue = new Queue<CaseSummaryJobData>({
     connectionString: env.POSTGRES_URL,
   },
 });
-

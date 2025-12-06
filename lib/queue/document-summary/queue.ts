@@ -12,4 +12,3 @@ export const documentSummaryQueue = new Queue<DocumentSummaryJobData>({
     connectionString: env.POSTGRES_URL,
   },
 });
-

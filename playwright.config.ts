@@ -10,8 +10,15 @@ config({
   path: ".env.local",
 });
 
+const DEFAULT_PORT = 3000;
+const CI_WORKERS = 2;
+const LOCAL_WORKERS = 8;
+const TEST_TIMEOUT_SECONDS = 240;
+const WEBSERVER_TIMEOUT_SECONDS = 120;
+const MS_PER_SECOND = 1000;
+
 /* Use process.env.PORT by default and fallback to port 3000 */
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || DEFAULT_PORT;
 
 /**
  * Set webServer.url and use.baseURL with the location
@@ -31,7 +38,7 @@ export default defineConfig({
   /* Retry on CI only */
   retries: 0,
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 2 : 8,
+  workers: process.env.CI ? CI_WORKERS : LOCAL_WORKERS,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: "html",
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
@@ -44,9 +51,9 @@ export default defineConfig({
   },
 
   /* Configure global timeout for each test */
-  timeout: 240 * 1000, // 120 seconds
+  timeout: TEST_TIMEOUT_SECONDS * MS_PER_SECOND,
   expect: {
-    timeout: 240 * 1000,
+    timeout: TEST_TIMEOUT_SECONDS * MS_PER_SECOND,
   },
 
   /* Configure projects */
@@ -101,7 +108,7 @@ export default defineConfig({
   webServer: {
     command: "pnpm dev",
     url: `${baseURL}/ping`,
-    timeout: 120 * 1000,
+    timeout: WEBSERVER_TIMEOUT_SECONDS * MS_PER_SECOND,
     reuseExistingServer: !process.env.CI,
   },
 });

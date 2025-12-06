@@ -53,7 +53,9 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
                     <>
                       {" "}
                       | Termin:{" "}
-                      {new Date(caseItem.deadlineAt).toLocaleDateString("pl-PL")}
+                      {new Date(caseItem.deadlineAt).toLocaleDateString(
+                        "pl-PL"
+                      )}
                     </>
                   )}
                 </CardDescription>

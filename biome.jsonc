@@ -29,10 +29,7 @@
         "noUnnecessaryConditions": "off",
 
         /* Allow interfaces alongside types */
-        "useConsistentTypeDefinitions": "off",
-
-        /* Disable JSX props sorting */
-        "useJsxSortProps": "off"
+        "useConsistentTypeDefinitions": "off"
       },
       "complexity": {
         /* Needs more work to fix */
@@ -41,9 +38,19 @@
         /* This one has false positives. It's a bit... iffy 😉 */
         "useSimplifiedLogicExpression": "off"
       },
+      "style": {
+        /* Allow magic numbers for HTTP status codes, timeouts, etc. */
+        "noMagicNumbers": "off",
+        /* Allow nested ternaries for conditional rendering */
+        "noNestedTernary": "off"
+      },
       "a11y": {
         /* Needs more work to fix */
-        "noSvgWithoutTitle": "off"
+        "noSvgWithoutTitle": "off",
+        /* Allow click handlers on divs for stop propagation */
+        "noNoninteractiveElementInteractions": "off",
+        "useKeyWithClickEvents": "off",
+        "noStaticElementInteractions": "off"
       }
     }
   }

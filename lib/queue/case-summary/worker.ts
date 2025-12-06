@@ -107,13 +107,13 @@ ${caseRecord.description ? `- Opis: ${caseRecord.description}` : ""}
       if (documents.length > 0) {
         const documentsSummaries = documents
           .map((doc, index) => {
-            const summary = doc.aiSummary || "Brak streszczenia";
+            const docSummary = doc.aiSummary || "Brak streszczenia";
             return `
 ${index + 1}. ${doc.title}
    - Typ: ${doc.type}
    - Status: ${doc.status}
    - Data wpływu: ${doc.receivedAt?.toLocaleDateString("pl-PL") || doc.createdAt?.toLocaleDateString("pl-PL") || "Brak danych"}
-   - Streszczenie: ${summary}
+   - Streszczenie: ${docSummary}
             `.trim();
           })
           .join("\n\n");
@@ -151,7 +151,7 @@ ${documentsSummaries}
         `[Case Summary Worker] Successfully generated summary for case ${caseId}`
       );
     } catch (error) {
-      const errorMessage =
+      const _errorMessage =
         error instanceof Error ? error.message : "Unknown error";
       console.error(
         `[Case Summary Worker] Failed to generate summary for case ${caseId}:`,
@@ -163,4 +163,3 @@ ${documentsSummaries}
     }
   }
 );
-

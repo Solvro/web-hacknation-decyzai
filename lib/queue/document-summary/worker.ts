@@ -96,14 +96,14 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
       await caseSummaryQueue.send({
         caseId: document.caseId,
         trigger: "document_updated",
-        documentId: documentId,
+        documentId,
       });
 
       console.log(
         `[Document Summary Worker] Queued case summary regeneration for case ${document.caseId}`
       );
     } catch (error) {
-      const errorMessage =
+      const _errorMessage =
         error instanceof Error ? error.message : "Unknown error";
       console.error(
         `[Document Summary Worker] Failed to generate summary for document ${documentId}:`,
@@ -116,4 +116,3 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
     }
   }
 );
-
