@@ -3,8 +3,6 @@ import { courtRuling } from "../features/court-rulings/db";
 import { courtRulingEmbeddingQueue } from "../features/court-rulings/queue/queue";
 import { client, db } from "../lib/db/drizzle";
 
-const PAGE_DELAY_MS = 2000;
-
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
 // Top-level regex patterns for performance
@@ -241,12 +239,6 @@ async function enqueueRulingsForEmbedding(rulingIds: string[]) {
       await enqueueRulingsForEmbedding(rulingIds);
 
       totalSaved += validRulings.length;
-
-      // Small delay between pages to avoid overwhelming the server
-      if (page < totalPages) {
-        console.log("Waiting 2 seconds before next page...");
-        await new Promise((resolve) => setTimeout(resolve, PAGE_DELAY_MS));
-      }
     }
 
     console.log("\n=== Completed ===");

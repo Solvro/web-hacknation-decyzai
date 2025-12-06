@@ -28,7 +28,6 @@ async function NewChatPage() {
         autoResume={false}
         id={id}
         initialMessages={[]}
-        initialVisibilityType="private"
         isReadonly={false}
         key={id}
       />

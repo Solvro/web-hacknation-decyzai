@@ -30,9 +30,6 @@ export const chat = pgTable("Chat", {
     .notNull()
     .references(() => user.id),
   caseId: uuid("caseId").references(() => administrativeCase.id),
-  visibility: varchar("visibility", { enum: ["public", "private"] })
-    .notNull()
-    .default("private"),
   lastContext: jsonb("lastContext").$type<AppUsage | null>(),
 });
 

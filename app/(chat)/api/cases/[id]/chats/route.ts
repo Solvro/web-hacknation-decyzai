@@ -57,7 +57,6 @@ export async function POST(
         caseId,
         title: "Nowy czat",
         createdAt: new Date(),
-        visibility: "private",
       })
       .returning();
 

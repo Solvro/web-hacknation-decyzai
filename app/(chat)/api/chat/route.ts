@@ -18,7 +18,6 @@ import type { ModelCatalog } from "tokenlens/core";
 import { fetchModels } from "tokenlens/fetch";
 import { getUsage } from "tokenlens/helpers";
 import { auth, type UserType } from "@/app/(auth)/auth";
-import type { VisibilityType } from "@/components/visibility-selector";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
@@ -176,12 +175,10 @@ export async function POST(request: Request) {
     const {
       id,
       message,
-      selectedVisibilityType,
       caseId,
     }: {
       id: string;
       message: ChatMessage;
-      selectedVisibilityType: VisibilityType;
       caseId?: string;
     } = requestBody;
 
@@ -228,7 +225,7 @@ export async function POST(request: Request) {
         id,
         userId: session.user.id,
         title,
-        visibility: selectedVisibilityType,
+        visibility: "private",
         caseId,
       });
       // New chat - no need to fetch messages, it's empty

@@ -40,15 +40,14 @@ async function CaseChatPage({
     redirect("/api/auth/guest");
   }
 
-  if (chat.visibility === "private") {
-    if (!session.user) {
-      return notFound();
-    }
-
-    if (session.user.id !== chat.userId) {
-      return notFound();
-    }
+  if (!session.user) {
+    return notFound();
   }
+
+  if (session.user.id !== chat.userId) {
+    return notFound();
+  }
+
 
   const messagesFromDb = await getMessagesByChatId({
     id: chatId,
@@ -64,7 +63,6 @@ async function CaseChatPage({
         id={chat.id}
         initialLastContext={chat.lastContext ?? undefined}
         initialMessages={uiMessages}
-        initialVisibilityType={chat.visibility}
         isReadonly={session?.user?.id !== chat.userId}
       />
       <DataStreamHandler />

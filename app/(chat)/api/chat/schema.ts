@@ -22,7 +22,6 @@ export const postRequestBodySchema = z.object({
     role: z.enum(["user"]),
     parts: z.array(partSchema),
   }),
-  selectedVisibilityType: z.enum(["public", "private"]),
   caseId: z.string().uuid().optional(),
 });
 
