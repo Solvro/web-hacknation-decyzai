@@ -23,6 +23,7 @@ import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
 import { createGenerateDecisionDocxTool } from "@/lib/ai/tools/generate-decision-docx";
+
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
 import { ragSearch } from "@/lib/ai/tools/rag-search";

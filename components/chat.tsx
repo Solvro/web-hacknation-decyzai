@@ -170,6 +170,7 @@ export function Chat({
           {!isReadonly && (
             <MultimodalInput
               attachments={attachments}
+              caseId={caseId}
               chatId={id}
               input={input}
               messages={messages}

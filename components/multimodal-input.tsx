@@ -35,6 +35,7 @@ import type { VisibilityType } from "./visibility-selector";
 
 function PureMultimodalInput({
   chatId,
+  caseId,
   input,
   setInput,
   status,
@@ -49,6 +50,7 @@ function PureMultimodalInput({
   usage,
 }: {
   chatId: string;
+  caseId?: string;
   input: string;
   setInput: Dispatch<SetStateAction<string>>;
   status: UseChatHelpers<ChatMessage>["status"];
@@ -154,6 +156,9 @@ function PureMultimodalInput({
   const uploadFile = useCallback(async (file: File) => {
     const formData = new FormData();
     formData.append("file", file);
+    if (caseId) {
+      formData.append("caseId", caseId);
+    }
 
     try {
       const response = await fetch("/api/files/upload", {
@@ -179,7 +184,7 @@ function PureMultimodalInput({
     } catch (_error) {
       toast.error("Failed to upload file, please try again!");
     }
-  }, []);
+  }, [caseId]);
 
   // Handle status changes from polling
   const handleStatusChange = useCallback(
@@ -251,8 +256,116 @@ function PureMultimodalInput({
   // PDF paste is not practical (users typically use file picker),
   // so we don't handle paste events for attachments
 
+  const [isDragging, setIsDragging] = useState(false);
+  const dragCounterRef = useRef(0);
+
+  const handleDragEnter = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    dragCounterRef.current += 1;
+    setIsDragging(true);
+  }, []);
+
+  const handleDragOver = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
+      if (!caseId) {
+        event.dataTransfer.dropEffect = "none";
+      }
+    },
+    [caseId]
+  );
+
+  const handleDragLeave = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    dragCounterRef.current -= 1;
+    if (dragCounterRef.current === 0) {
+      setIsDragging(false);
+    }
+  }, []);
+
+  const handleDrop = useCallback(
+    async (event: React.DragEvent) => {
+      event.preventDefault();
+      dragCounterRef.current = 0;
+      setIsDragging(false);
+
+      if (!caseId) {
+        toast.error(
+          "Przesyłanie plików jest dostępne tylko w czatach przypisanych do spraw"
+        );
+        return;
+      }
+
+      const files = Array.from(event.dataTransfer.files);
+
+      // Filter to only allow PDF files
+      const pdfFiles = files.filter((file) => file.type === "application/pdf");
+
+      if (pdfFiles.length !== files.length) {
+        toast.error("Only PDF files are allowed");
+      }
+
+      if (pdfFiles.length === 0) {
+        return;
+      }
+
+      setUploadQueue(pdfFiles.map((file) => file.name));
+
+      try {
+        const uploadPromises = pdfFiles.map((file) => uploadFile(file));
+        const uploadedAttachments = await Promise.all(uploadPromises);
+        const successfullyUploadedAttachments = uploadedAttachments.filter(
+          (attachment) => attachment !== undefined
+        );
+
+        setAttachments((currentAttachments) => [
+          ...currentAttachments,
+          ...successfullyUploadedAttachments,
+        ]);
+      } catch (error) {
+        console.error("Error uploading files!", error);
+      } finally {
+        setUploadQueue([]);
+      }
+    },
+    [caseId, setAttachments, uploadFile]
+  );
+
   return (
-    <div className={cn("relative flex w-full flex-col gap-4", className)}>
+    <div 
+      className={cn("relative flex w-full flex-col gap-4", className)}
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
+      {isDragging && (
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-0 z-50 flex items-center justify-center rounded-xl border-2 border-dashed bg-background/80 backdrop-blur-sm",
+            caseId ? "border-primary" : "border-destructive"
+          )}
+        >
+          <div
+            className={cn(
+              "text-center",
+              caseId ? "text-primary" : "text-destructive"
+            )}
+          >
+            <p className="font-semibold text-lg">
+              {caseId
+                ? "Upuść pliki PDF tutaj"
+                : "Przesyłanie plików niedostępne"}
+            </p>
+            {!caseId && (
+              <p className="text-muted-foreground text-sm">
+                Funkcja dostępna tylko w czatach przypisanych do spraw
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {messages.length === 0 &&
         attachments.length === 0 &&
         uploadQueue.length === 0 && (
@@ -335,7 +448,9 @@ function PureMultimodalInput({
         </div>
         <PromptInputToolbar className="!border-top-0 border-t-0! p-0 shadow-none dark:border-0 dark:border-transparent!">
           <PromptInputTools className="gap-0 sm:gap-0.5">
-            <AttachmentsButton fileInputRef={fileInputRef} status={status} />
+            {caseId && (
+              <AttachmentsButton fileInputRef={fileInputRef} status={status} />
+            )}
           </PromptInputTools>
 
           {status === "submitted" ? (

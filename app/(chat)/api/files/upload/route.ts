@@ -1,10 +1,8 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { eq } from "drizzle-orm";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { auth } from "@/app/(auth)/auth";
-import { administrativeCase } from "@/features/cases/db";
 import { caseDocument } from "@/features/documents/db";
 import { pdfProcessingQueue } from "@/features/documents/queue/queue";
 import { db } from "@/lib/db/drizzle";
@@ -32,42 +30,8 @@ const FileSchema = z.object({
   caseId: z.string().uuid().nullable().optional(),
 });
 
-// TODO: Remove this constant and the getOrCreateDefaultCase function once proper case selection is implemented in the UI
-const DEFAULT_CASE_NUMBER = "DEFAULT-UPLOAD-CASE";
 
-/**
- * Gets or creates a default case for file uploads when no caseId is provided.
- * TODO: Remove this function once the UI supports case selection for uploads.
- */
-async function getOrCreateDefaultCase(userId: string): Promise<string> {
-  // Try to find existing default case
-  const [existingCase] = await db
-    .select()
-    .from(administrativeCase)
-    .where(eq(administrativeCase.caseNumber, DEFAULT_CASE_NUMBER));
 
-  if (existingCase) {
-    return existingCase.id;
-  }
-
-  // Create a new default case
-  const [newCase] = await db
-    .insert(administrativeCase)
-    .values({
-      caseNumber: DEFAULT_CASE_NUMBER,
-      title: "Domyślna sprawa dla przesyłanych dokumentów",
-      description:
-        "Automatycznie utworzona sprawa dla dokumentów przesłanych bez przypisania do konkretnej sprawy",
-      type: "inne",
-      status: "nowa",
-      priority: "normalny",
-      createdById: userId,
-      receivedAt: new Date(),
-    })
-    .returning();
-
-  return newCase.id;
-}
 
 export async function POST(request: NextRequest) {
   const session = await auth();
@@ -83,6 +47,10 @@ export async function POST(request: NextRequest) {
 
     if (!file) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+    }
+
+    if(!caseId) {
+      return NextResponse.json({ error: "No caseId" }, { status: 400 });
     }
 
     const validated = FileSchema.safeParse({ file, caseId });
@@ -104,9 +72,7 @@ export async function POST(request: NextRequest) {
     const filename = `${timestamp}-${originalFilename}`;
 
     // Get or create a default case if caseId is not provided
-    // TODO: Remove this fallback once proper case selection is implemented in the UI
-    const resolvedCaseId =
-      caseId || (await getOrCreateDefaultCase(session.user.id));
+    const resolvedCaseId = caseId 
 
     try {
       await s3Client.send(
