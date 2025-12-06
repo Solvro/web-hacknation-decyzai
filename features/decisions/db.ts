@@ -1,45 +1,10 @@
 import type { InferSelectModel } from "drizzle-orm";
-import {
-  integer,
-  jsonb,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-  varchar,
-} from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
 
 import { administrativeCase } from "@/features/cases/db";
-import { caseDocument } from "@/features/documents/db";
 
 /**
- * Typ decyzji administracyjnej
- */
-export const decisionTypeEnum = pgEnum("decision_type", [
-  "decyzja_pozytywna", // Uwzględnienie wniosku
-  "decyzja_odmowna", // Odmowa
-  "decyzja_czesciowa", // Częściowe uwzględnienie
-  "umorzenie", // Umorzenie postępowania
-  "przekazanie", // Przekazanie według właściwości
-]);
-
-/**
- * Status decyzji
- */
-export const decisionStatusEnum = pgEnum("decision_status", [
-  "projekt", // Wersja robocza
-  "do_akceptacji", // Oczekuje na akceptację przełożonego
-  "zaakceptowana", // Zaakceptowana
-  "podpisana", // Podpisana
-  "doreczana", // W trakcie doręczania
-  "doreczona", // Doręczona stronie
-  "prawomocna", // Prawomocna (upłynął termin odwołania)
-  "zaskarzona", // Zaskarżona odwołaniem
-]);
-
-/**
- * Decyzja administracyjna
+ * Decyzja administracyjna - dane odpowiadające schematowi generowania DOCX
  */
 export const decision = pgTable("Decision", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -49,39 +14,51 @@ export const decision = pgTable("Decision", {
     .notNull()
     .references(() => administrativeCase.id, { onDelete: "cascade" }),
 
-  // Powiązanie z dokumentem (treść decyzji)
-  documentId: uuid("documentId").references(() => caseDocument.id),
+  // Znak i data decyzji
+  znak: varchar("znak", { length: 100 }).notNull(), // Znak sprawy, np. DTT.123.456.2025
+  dataDecyzji: varchar("dataDecyzji", { length: 20 }).notNull(), // Data decyzji, np. 2025-12-06
 
-  // Podstawowe dane
-  decisionNumber: varchar("decisionNumber", { length: 50 }).unique(), // Numer decyzji
-  type: decisionTypeEnum("type").notNull(),
-  status: decisionStatusEnum("status").notNull().default("projekt"),
+  // Dane ministra/organu
+  ministerImieNazwisko: text("ministerImieNazwisko").notNull(),
+  ministerStanowisko: text("ministerStanowisko").notNull(),
 
-  // Treść
-  shortSummary: text("shortSummary"), // Krótkie streszczenie rozstrzygnięcia
-  reasoning: text("reasoning"), // Uzasadnienie decyzji
+  // Strona i organ I instancji
+  strona: text("strona").notNull(),
+  organPierwszejInstancji: text("organPierwszejInstancji").notNull(),
+  dataDecyzjiPierwszejInstancji: varchar("dataDecyzjiPierwszejInstancji", {
+    length: 20,
+  }).notNull(),
+  znakDecyzjiPierwszejInstancji: varchar("znakDecyzjiPierwszejInstancji", {
+    length: 100,
+  }).notNull(),
 
-  // AI-generated content
-  aiDraftContent: text("aiDraftContent"), // Wygenerowany projekt decyzji
-  aiRecommendation: text("aiRecommendation"), // Rekomendacja AI
-  aiConfidenceScore: integer("aiConfidenceScore"), // Pewność AI (0-100)
-  aiGeneratedAt: timestamp("aiGeneratedAt"),
+  // Opis sprawy
+  opisSprawyKrotki: text("opisSprawyKrotki").notNull(),
 
-  // Podstawa prawna
-  legalBasis:
-    jsonb("legalBasis").$type<
-      Array<{
-        article: string;
-        act: string;
-        description?: string;
-      }>
-    >(),
+  // Podstawa prawna i sentencja
+  podstawaPrawna: text("podstawaPrawna").notNull(),
+  sentencja: text("sentencja").notNull(),
 
-  // Daty
-  issuedAt: timestamp("issuedAt"), // Data wydania
-  deliveredAt: timestamp("deliveredAt"), // Data doręczenia
-  appealDeadline: timestamp("appealDeadline"), // Termin na odwołanie
-  finalAt: timestamp("finalAt"), // Data uprawomocnienia
+  // Stan faktyczny
+  stanFaktyczny: text("stanFaktyczny").notNull(),
+
+  // Odwołanie
+  dataOdwolania: varchar("dataOdwolania", { length: 20 }).notNull(),
+  terminowoscOdwolania: text("terminowoscOdwolania").notNull(),
+  zadaniaStronyWOdwolaniu: text("zadaniaStronyWOdwolaniu").notNull(),
+
+  // Uzasadnienie i pouczenie
+  uzasadnieniePrawne: text("uzasadnieniePrawne").notNull(),
+  pouczenie: text("pouczenie").notNull(),
+
+  // Podpis
+  podpisImieNazwisko: text("podpisImieNazwisko").notNull(),
+  podpisStanowisko: text("podpisStanowisko").notNull(),
+
+  // Dane pliku w S3
+  s3Key: varchar("s3Key", { length: 500 }),
+  s3Url: text("s3Url"),
+  fileName: varchar("fileName", { length: 255 }),
 
   // Timestamps
   createdAt: timestamp("createdAt").notNull().defaultNow(),

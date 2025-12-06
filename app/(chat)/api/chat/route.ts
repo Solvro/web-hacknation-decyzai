@@ -22,9 +22,9 @@ import type { VisibilityType } from "@/components/visibility-selector";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
+import { createGenerateDecisionDocxTool } from "@/lib/ai/tools/generate-decision-docx";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
-import { generateDecisionDocx } from "@/lib/ai/tools/generateDecisionDocx";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
@@ -262,6 +262,9 @@ export async function POST(request: Request) {
 
     // Convert file parts to text descriptions so the AI knows about uploaded documents
     const processedMessages = convertFilePartsToText(uiMessages);
+
+    // Create generateDecisionDocx tool with chatId context
+    const generateDecisionDocx = createGenerateDecisionDocxTool(id);
 
     let finalMergedUsage: AppUsage | undefined;
 

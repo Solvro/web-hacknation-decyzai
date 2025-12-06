@@ -1,10 +1,5 @@
-import { tool } from "ai";
-import { z } from "zod";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { generateUUID } from "@/lib/utils";
-import { db } from "@/lib/db/drizzle";
-import { decision } from "@/features/decisions/db";
-import { env } from "@/lib/env";
+import { tool } from "ai";
 import {
   AlignmentType,
   Document,
@@ -13,6 +8,13 @@ import {
   Paragraph,
   TextRun,
 } from "docx";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { decision } from "@/features/decisions/db";
+import { db } from "@/lib/db/drizzle";
+import { chat } from "@/lib/db/schema";
+import { env } from "@/lib/env";
+import { generateUUID } from "@/lib/utils";
 
 // Schemat danych przekazywanych do toola
 export const GenerateDecisionDocxSchema = z.object({
@@ -49,12 +51,12 @@ export const GenerateDecisionDocxSchema = z.object({
       "Treść sentencji, np. 'uchyla się w całości decyzję ... i przekazuje sprawę do ponownego rozpatrzenia'."
     ),
   stanFaktyczny: z.string().describe("Opis stanu faktycznego – dłuższy tekst."),
-  dataOdwołania: z.string().describe("Data wniesienia odwołania przez stronę."),
-  terminowoscOdwołania: z
+  dataOdwolania: z.string().describe("Data wniesienia odwołania przez stronę."),
+  terminowoscOdwolania: z
     .string()
     .default("Odwołanie zostało wniesione w ustawowym terminie.")
     .describe("Zdanie o terminowości odwołania."),
-  zadaniaStronyWOdwołaniu: z
+  zadaniaStronyWOdwolaniu: z
     .string()
     .describe("Czego strona żądała w odwołaniu – wnioski, zarzuty."),
   uzasadnieniePrawne: z
@@ -75,34 +77,12 @@ export const GenerateDecisionDocxSchema = z.object({
     .describe(
       "Stanowisko osoby podpisującej, np. 'Dyrektor Departamentu Turystyki'."
     ),
-  // Additional fields for database
-  caseId: z.string().uuid().optional().describe("ID sprawy administracyjnej"),
 });
 
 /**
- * Input type for DOCX generation (excluding caseId)
+ * Input type for DOCX generation
  */
-type DocxInput = {
-  znak: string;
-  dataDecyzji: string;
-  ministerImieNazwisko: string;
-  ministerStanowisko: string;
-  strona: string;
-  organPierwszejInstancji: string;
-  dataDecyzjiPierwszejInstancji: string;
-  znakDecyzjiPierwszejInstancji: string;
-  opisSprawyKrotki: string;
-  podstawaPrawna: string;
-  sentencja: string;
-  stanFaktyczny: string;
-  dataOdwołania: string;
-  terminowoscOdwołania: string;
-  zadaniaStronyWOdwołaniu: string;
-  uzasadnieniePrawne: string;
-  pouczenie: string;
-  podpisImieNazwisko: string;
-  podpisStanowisko: string;
-};
+type DocxInput = z.infer<typeof GenerateDecisionDocxSchema>;
 
 /**
  * Return type for document generation
@@ -133,9 +113,9 @@ async function generateAndUploadDecisionDocx(
     podstawaPrawna,
     sentencja,
     stanFaktyczny,
-    dataOdwołania,
-    terminowoscOdwołania,
-    zadaniaStronyWOdwołaniu,
+    dataOdwolania,
+    terminowoscOdwolania,
+    zadaniaStronyWOdwolaniu,
     uzasadnieniePrawne,
     pouczenie,
     podpisImieNazwisko,
@@ -255,9 +235,9 @@ async function generateAndUploadDecisionDocx(
             alignment: AlignmentType.JUSTIFIED,
             children: [
               new TextRun(
-                `Strona w dniu ${dataOdwołania} złożyła odwołanie od powyższej decyzji. `
+                `Strona w dniu ${dataOdwolania} złożyła odwołanie od powyższej decyzji. `
               ),
-              new TextRun(terminowoscOdwołania),
+              new TextRun(terminowoscOdwolania),
             ],
           }),
           new Paragraph({ text: "" }),
@@ -269,7 +249,7 @@ async function generateAndUploadDecisionDocx(
                 text: "W odwołaniu strona wniosła o ",
               }),
               new TextRun({
-                text: zadaniaStronyWOdwołaniu,
+                text: zadaniaStronyWOdwolaniu,
                 italics: true,
               }),
               new TextRun("."),
@@ -373,69 +353,89 @@ async function generateAndUploadDecisionDocx(
   };
 }
 
-// TOOL – do podpięcia w mapie tools w AI SDK
-export const generateDecisionDocx = tool({
-  description: "Generuje decyzję Ministra w formacie DOCX według szablonu.",
-  inputSchema: GenerateDecisionDocxSchema,
-  execute: async (input) => {
-    const { caseId, ...docxInput } = input;
+/**
+ * Factory function to create generateDecisionDocx tool with chatId context
+ */
+export function createGenerateDecisionDocxTool(chatId: string) {
+  return tool({
+    description:
+      "Generuje decyzję Ministra w formacie DOCX według szablonu. Wymaga, żeby czat był powiązany ze sprawą administracyjną (caseId).",
+    inputSchema: GenerateDecisionDocxSchema,
+    execute: async (input) => {
+      // Get caseId from chat
+      const [chatRecord] = await db
+        .select({ caseId: chat.caseId })
+        .from(chat)
+        .where(eq(chat.id, chatId));
 
-    // Generate and upload document (no DB operations)
-    const documentResult = await generateAndUploadDecisionDocx(docxInput);
-
-    // Mock data for database fields that aren't provided
-    const mockCaseId = caseId || "00000000-0000-0000-0000-000000000000"; // Use provided caseId or mock
-    const mockLegalBasis = [
-      {
-        article: "138",
-        act: "Kpa",
-        description: input.podstawaPrawna,
-      },
-    ];
-    const mockReasoning = input.uzasadnieniePrawne;
-    const mockShortSummary = input.sentencja;
-
-    // Save to database
-    try {
-      const [savedDecision] = await db
-        .insert(decision)
-        .values({
-          caseId: mockCaseId,
-          decisionNumber: input.znak,
-          type: "decyzja_pozytywna", // Default type, could be parameterized
-          status: "zaakceptowana", // Generated and accepted
-          shortSummary: mockShortSummary,
-          reasoning: mockReasoning,
-          legalBasis: mockLegalBasis,
-          issuedAt: new Date(input.dataDecyzji),
-          aiDraftContent: `Generated decision document for case ${input.znak}`,
-          aiGeneratedAt: new Date(),
-        })
-        .returning();
-
-      if (!savedDecision) {
-        throw new Error("Failed to save decision to database");
+      if (!chatRecord?.caseId) {
+        return {
+          error:
+            "Nie można wygenerować decyzji - czat nie jest powiązany ze sprawą administracyjną. Proszę najpierw wybrać sprawę.",
+        };
       }
 
-      return {
-        fileName: documentResult.fileName,
-        contentType:
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        base64: documentResult.base64,
-        s3Url: documentResult.s3Url,
-        decisionId: savedDecision.id,
-      };
-    } catch (error) {
-      console.error("Failed to save decision to database:", error);
-      // Return the document even if DB save fails
-      return {
-        fileName: documentResult.fileName,
-        contentType:
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        base64: documentResult.base64,
-        s3Url: documentResult.s3Url,
-        error: "Document generated and uploaded but failed to save to database",
-      };
-    }
-  },
-});
+      const caseId = chatRecord.caseId;
+
+      // Generate and upload document
+      const documentResult = await generateAndUploadDecisionDocx(input);
+
+      // Save to database
+      try {
+        const [savedDecision] = await db
+          .insert(decision)
+          .values({
+            caseId,
+            znak: input.znak,
+            dataDecyzji: input.dataDecyzji,
+            ministerImieNazwisko: input.ministerImieNazwisko,
+            ministerStanowisko: input.ministerStanowisko,
+            strona: input.strona,
+            organPierwszejInstancji: input.organPierwszejInstancji,
+            dataDecyzjiPierwszejInstancji: input.dataDecyzjiPierwszejInstancji,
+            znakDecyzjiPierwszejInstancji: input.znakDecyzjiPierwszejInstancji,
+            opisSprawyKrotki: input.opisSprawyKrotki,
+            podstawaPrawna: input.podstawaPrawna,
+            sentencja: input.sentencja,
+            stanFaktyczny: input.stanFaktyczny,
+            dataOdwolania: input.dataOdwolania,
+            terminowoscOdwolania: input.terminowoscOdwolania,
+            zadaniaStronyWOdwolaniu: input.zadaniaStronyWOdwolaniu,
+            uzasadnieniePrawne: input.uzasadnieniePrawne,
+            pouczenie: input.pouczenie,
+            podpisImieNazwisko: input.podpisImieNazwisko,
+            podpisStanowisko: input.podpisStanowisko,
+            s3Key: documentResult.s3Key,
+            s3Url: documentResult.s3Url,
+            fileName: documentResult.fileName,
+          })
+          .returning();
+
+        if (!savedDecision) {
+          throw new Error("Failed to save decision to database");
+        }
+
+        return {
+          fileName: documentResult.fileName,
+          contentType:
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          base64: documentResult.base64,
+          s3Url: documentResult.s3Url,
+          decisionId: savedDecision.id,
+        };
+      } catch (error) {
+        console.error("Failed to save decision to database:", error);
+        // Return the document even if DB save fails
+        return {
+          fileName: documentResult.fileName,
+          contentType:
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          base64: documentResult.base64,
+          s3Url: documentResult.s3Url,
+          error:
+            "Document generated and uploaded but failed to save to database",
+        };
+      }
+    },
+  });
+}
