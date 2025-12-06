@@ -1,12 +1,16 @@
 import type { InferSelectModel } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
+  index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
   timestamp,
   uuid,
   varchar,
+  vector,
 } from "drizzle-orm/pg-core";
 
 import { administrativeCase } from "@/features/cases/db";
@@ -41,6 +45,16 @@ export const documentStatusEnum = pgEnum("document_status", [
 ]);
 
 /**
+ * Status przetwarzania AI dokumentu
+ */
+export const processingStatusEnum = pgEnum("processing_status", [
+  "pending", // Oczekuje na przetworzenie
+  "processing", // W trakcie przetwarzania
+  "completed", // Przetworzony pomyślnie
+  "failed", // Błąd przetwarzania
+]);
+
+/**
  * Dokument powiązany ze sprawą administracyjną
  */
 export const caseDocument = pgTable("CaseDocument", {
@@ -61,6 +75,10 @@ export const caseDocument = pgTable("CaseDocument", {
   fileUrl: varchar("fileUrl", { length: 500 }), // URL do pliku w storage
   fileName: varchar("fileName", { length: 255 }), // Nazwa pliku
 
+  // Status przetwarzania AI
+  processingStatus: processingStatusEnum("processingStatus").default("pending"),
+  processingError: text("processingError"), // Błąd przetwarzania
+
   // Streszczenie AI
   aiSummary: text("aiSummary"),
   aiProcessedAt: timestamp("aiProcessedAt"),
@@ -76,3 +94,49 @@ export const caseDocument = pgTable("CaseDocument", {
 });
 
 export type CaseDocument = InferSelectModel<typeof caseDocument>;
+
+/**
+ * Fragmenty dokumentu z embeddingami do wyszukiwania semantycznego
+ */
+export const documentChunk = pgTable(
+  "DocumentChunk",
+  {
+    id: uuid("id").primaryKey().notNull().defaultRandom(),
+
+    // Powiązanie z dokumentem
+    documentId: uuid("documentId")
+      .notNull()
+      .references(() => caseDocument.id, { onDelete: "cascade" }),
+
+    // Pozycja fragmentu
+    pageNumber: integer("pageNumber").notNull(),
+    chunkIndex: integer("chunkIndex").notNull(),
+
+    // Treść
+    content: text("content").notNull(),
+
+    // Embedding (1536 dimensions for text-embedding-3-small)
+    embedding: vector("embedding", { dimensions: 1536 }),
+
+    // Metadane
+    metadata: jsonb("metadata").$type<{
+      startChar: number;
+      endChar: number;
+      overlap: boolean;
+    }>(),
+
+    // Timestamps
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+  },
+  (table) => ({
+    // Index for vector similarity search using HNSW
+    embeddingIdx: index("document_chunk_embedding_idx").using(
+      "hnsw",
+      sql`${table.embedding} vector_cosine_ops`
+    ),
+    // Index for filtering by document
+    documentIdx: index("document_chunk_document_idx").on(table.documentId),
+  })
+);
+
+export type DocumentChunk = InferSelectModel<typeof documentChunk>;

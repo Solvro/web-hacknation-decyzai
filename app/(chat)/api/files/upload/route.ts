@@ -1,32 +1,37 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { drizzle } from "drizzle-orm/postgres-js";
 import { NextResponse } from "next/server";
+import postgres from "postgres";
 import { z } from "zod";
 
 import { auth } from "@/app/(auth)/auth";
+import { caseDocument } from "@/features/documents/db";
+import { env } from "@/lib/env";
+import { pdfProcessingQueue } from "@/lib/queue/boss";
 
 const s3Client = new S3Client({
-  endpoint: process.env.S3_ENDPOINT || "http://localhost:9000",
-  region: process.env.S3_REGION || "us-east-1",
+  endpoint: env.S3_ENDPOINT,
+  region: env.S3_REGION,
   credentials: {
-    accessKeyId: process.env.S3_ACCESS_KEY || "minioadmin",
-    secretAccessKey: process.env.S3_SECRET_KEY || "minioadmin",
+    accessKeyId: env.S3_ACCESS_KEY,
+    secretAccessKey: env.S3_SECRET_KEY,
   },
   forcePathStyle: true, // Required for MinIO
 });
 
-const BUCKET_NAME = process.env.S3_BUCKET || "uploads";
+const client = postgres(env.POSTGRES_URL);
+const db = drizzle(client);
 
-// Use Blob instead of File since File is not available in Node.js environment
 const FileSchema = z.object({
   file: z
     .instanceof(Blob)
-    .refine((file) => file.size <= 5 * 1024 * 1024, {
-      message: "File size should be less than 5MB",
+    .refine((file) => file.size <= 50 * 1024 * 1024, {
+      message: "File size should be less than 50MB",
     })
-    // Update the file type based on the kind of files you want to accept
-    .refine((file) => ["image/jpeg", "image/png"].includes(file.type), {
-      message: "File type should be JPEG or PNG",
+    .refine((file) => file.type === "application/pdf", {
+      message: "File type should be PDF",
     }),
+  caseId: z.string().uuid(),
 });
 
 export async function POST(request: Request) {
@@ -43,15 +48,16 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const file = formData.get("file") as Blob;
+    const caseId = formData.get("caseId") as string;
 
     if (!file) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
-    const validatedFile = FileSchema.safeParse({ file });
+    const validated = FileSchema.safeParse({ file, caseId });
 
-    if (!validatedFile.success) {
-      const errorMessage = validatedFile.error.errors
+    if (!validated.success) {
+      const errorMessage = validated.error.errors
         .map((error) => error.message)
         .join(", ");
 
@@ -69,19 +75,41 @@ export async function POST(request: Request) {
     try {
       await s3Client.send(
         new PutObjectCommand({
-          Bucket: BUCKET_NAME,
+          Bucket: env.S3_BUCKET,
           Key: filename,
           Body: Buffer.from(fileBuffer),
-          ContentType: file.type,
+          ContentType: "application/pdf",
         })
       );
 
-      const publicUrl = `${process.env.S3_PUBLIC_URL || "http://localhost:9000"}/${BUCKET_NAME}/${filename}`;
+      const publicUrl = `${env.S3_PUBLIC_URL}/${env.S3_BUCKET}/${filename}`;
+
+      const [documentRecord] = await db
+        .insert(caseDocument)
+        .values({
+          caseId,
+          title: originalFilename,
+          type: "inne",
+          status: "wersja_robocza",
+          fileUrl: publicUrl,
+          fileName: filename,
+          processingStatus: "pending",
+        })
+        .returning();
+
+      // Queue PDF for processing
+      await pdfProcessingQueue.send({
+        documentId: documentRecord.id,
+        fileUrl: publicUrl,
+        fileName: filename,
+      });
 
       return NextResponse.json({
         url: publicUrl,
         pathname: filename,
-        contentType: file.type,
+        contentType: "application/pdf",
+        documentId: documentRecord.id,
+        processingStatus: "pending",
       });
     } catch (_error) {
       console.error("Upload failed:", _error);

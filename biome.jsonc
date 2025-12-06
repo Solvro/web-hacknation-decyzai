@@ -33,7 +33,10 @@
       },
       "nursery": {
         /* Too many false positives */
-        "noUnnecessaryConditions": "off"
+        "noUnnecessaryConditions": "off",
+
+        /* Allow interfaces alongside types */
+        "useConsistentTypeDefinitions": "off"
       },
       "complexity": {
         /* Needs more work to fix */
