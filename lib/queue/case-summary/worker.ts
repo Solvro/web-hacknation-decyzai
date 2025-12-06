@@ -79,7 +79,6 @@ export const caseSummaryWorker = new Worker<CaseSummaryJobData>(
           id: caseDocument.id,
           title: caseDocument.title,
           type: caseDocument.type,
-          status: caseDocument.status,
           aiSummary: caseDocument.aiSummary,
           documentDate: caseDocument.documentDate,
           receivedAt: caseDocument.receivedAt,
@@ -111,7 +110,6 @@ ${caseRecord.description ? `- Opis: ${caseRecord.description}` : ""}
             return `
 ${index + 1}. ${doc.title}
    - Typ: ${doc.type}
-   - Status: ${doc.status}
    - Data wpływu: ${doc.receivedAt?.toLocaleDateString("pl-PL") || doc.createdAt?.toLocaleDateString("pl-PL") || "Brak danych"}
    - Streszczenie: ${docSummary}
             `.trim();
