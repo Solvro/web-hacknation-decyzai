@@ -1,8 +1,9 @@
 import type { InferUITool, UIMessage } from "ai";
 import { z } from "zod";
 import type { ArtifactKind } from "@/components/artifact";
+import type { getCourtRuling } from "./ai/tools/get-court-ruling";
 import type { getDocument } from "./ai/tools/get-document";
-import type { searchDocuments } from "./ai/tools/search-documents";
+import type { ragSearch } from "./ai/tools/rag-search";
 import type { Suggestion } from "./db/schema";
 import type { AppUsage } from "./usage";
 
@@ -14,12 +15,14 @@ export const messageMetadataSchema = z.object({
 
 export type MessageMetadata = z.infer<typeof messageMetadataSchema>;
 
-type searchDocumentsTool = InferUITool<typeof searchDocuments>;
+type ragSearchTool = InferUITool<typeof ragSearch>;
 type getDocumentTool = InferUITool<typeof getDocument>;
+type getCourtRulingTool = InferUITool<typeof getCourtRuling>;
 
 export type ChatTools = {
-  searchDocuments: searchDocumentsTool;
+  ragSearch: ragSearchTool;
   getDocument: getDocumentTool;
+  getCourtRuling: getCourtRulingTool;
 };
 
 export type CustomUIDataTypes = {

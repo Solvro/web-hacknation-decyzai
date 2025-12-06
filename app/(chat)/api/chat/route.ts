@@ -22,8 +22,9 @@ import type { VisibilityType } from "@/components/visibility-selector";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
+import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
-import { searchDocuments } from "@/lib/ai/tools/search-documents";
+import { ragSearch } from "@/lib/ai/tools/rag-search";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
   createStreamId,
@@ -80,7 +81,7 @@ function convertFilePartsToText(messages: UIMessage[]): UIMessage[] {
 
       const fileNotice = {
         type: "text" as const,
-        text: `[User uploaded the following document(s):\n${fileDescriptions}\n\nUse the searchDocuments tool to find specific information, or getDocument tool to read the full content of a document.]`,
+        text: `[User uploaded the following document(s):\n${fileDescriptions}\n\nUse the ragSearch tool to find specific information (set source to 'case_documents'), or getDocument tool to read the full content of a document.]`,
       };
 
       return {
@@ -99,7 +100,7 @@ function convertFilePartsToText(messages: UIMessage[]): UIMessage[] {
 
     const fileNotice = {
       type: "text" as const,
-      text: `[User uploaded file(s): ${fileNames}. WARNING: These files are still being processed and do NOT have a document ID yet. Do NOT attempt to use getDocument or searchDocuments tools for these files - they will fail. Please inform the user that the files are still being processed and ask them to wait a moment before trying again.]`,
+      text: `[User uploaded file(s): ${fileNames}. WARNING: These files are still being processed and do NOT have a document ID yet. Do NOT attempt to use getDocument or ragSearch tools for these files - they will fail. Please inform the user that the files are still being processed and ask them to wait a moment before trying again.]`,
     };
 
     return {
@@ -258,11 +259,16 @@ export async function POST(request: Request) {
           system: systemPrompt({ requestHints }),
           messages: convertToModelMessages(processedMessages),
           stopWhen: stepCountIs(5),
-          experimental_activeTools: ["searchDocuments", "getDocument"],
+          experimental_activeTools: [
+            "ragSearch",
+            "getDocument",
+            "getCourtRuling",
+          ],
           experimental_transform: smoothStream({ chunking: "word" }),
           tools: {
-            searchDocuments,
+            ragSearch,
             getDocument,
+            getCourtRuling,
           },
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,

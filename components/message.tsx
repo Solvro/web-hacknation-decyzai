@@ -158,12 +158,12 @@ const PurePreviewMessage = ({
               }
             }
 
-            if (type === "tool-searchDocuments") {
+            if (type === "tool-ragSearch") {
               const { toolCallId, state } = part;
 
               return (
                 <Tool defaultOpen={true} key={toolCallId}>
-                  <ToolHeader state={state} type="tool-searchDocuments" />
+                  <ToolHeader state={state} type="tool-ragSearch" />
                   <ToolContent>
                     {state === "input-available" && (
                       <ToolInput input={part.input} />
@@ -182,23 +182,53 @@ const PurePreviewMessage = ({
                                 {part.output.message}
                               </p>
                               {part.output.results.map(
-                                (result: {
-                                  documentTitle: string;
-                                  pageNumber: number;
-                                  content: string;
-                                  relevanceScore: number;
-                                }) => (
+                                (
+                                  result:
+                                    | {
+                                        type: "case_document";
+                                        documentTitle: string;
+                                        pageNumber: number;
+                                        content: string;
+                                        relevanceScore: number;
+                                      }
+                                    | {
+                                        type: "court_ruling";
+                                        signature: string;
+                                        court: string | null;
+                                        verdict: string | null;
+                                        relevanceScore: number;
+                                      },
+                                  idx: number
+                                ) => (
                                   <div
                                     className="rounded border p-2 text-sm"
-                                    key={`${result.documentTitle}-${result.pageNumber}`}
+                                    key={
+                                      result.type === "case_document"
+                                        ? `doc-${result.documentTitle}-${result.pageNumber}`
+                                        : `ruling-${result.signature}-${idx}`
+                                    }
                                   >
-                                    <div className="font-medium">
-                                      {result.documentTitle} (p.
-                                      {result.pageNumber})
-                                    </div>
-                                    <div className="mt-1 line-clamp-3 text-muted-foreground">
-                                      {result.content}
-                                    </div>
+                                    {result.type === "case_document" ? (
+                                      <>
+                                        <div className="font-medium">
+                                          📄 {result.documentTitle} (p.
+                                          {result.pageNumber})
+                                        </div>
+                                        <div className="mt-1 line-clamp-3 text-muted-foreground">
+                                          {result.content}
+                                        </div>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <div className="font-medium">
+                                          ⚖️ {result.signature}
+                                          {result.court && ` - ${result.court}`}
+                                        </div>
+                                        <div className="mt-1 line-clamp-3 text-muted-foreground">
+                                          {result.verdict}
+                                        </div>
+                                      </>
+                                    )}
                                   </div>
                                 )
                               )}
