@@ -126,7 +126,7 @@ export function createCreateDecisionTool(
     inputSchema: DecisionSchema,
     execute: async (input: DecisionInput) => {
       const documentId = generateUUID();
-      const title = `Decyzja ${input.znak}`;
+      const title = `Draft decyzji ${input.znak}`;
       const kind: ArtifactKind = "decision";
       const preview = formatDecisionPreview(input);
 

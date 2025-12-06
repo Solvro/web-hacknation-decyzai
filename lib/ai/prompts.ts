@@ -1,18 +1,16 @@
-import type { Geo } from "@vercel/functions";
-
 export const artifactsPrompt = `
 ## Generowanie decyzji administracyjnych
 
-Artefakty to specjalny tryb interfejsu, który wyświetla podgląd decyzji administracyjnej w formacie DOCX po prawej stronie ekranu.
+Artefakty to specjalny tryb interfejsu, który wyświetla podgląd draftu decyzji administracyjnej w formacie DOCX po prawej stronie ekranu.
 
 ### KRYTYCZNE: Zawsze używaj narzędzi do decyzji
 
 **NIGDY nie wypisuj treści decyzji jako zwykłego tekstu w wiadomości.** 
-**ZAWSZE używaj narzędzia \`createDecision\` do wyświetlenia projektu decyzji.**
+**ZAWSZE używaj narzędzia \`createDecision\` do wyświetlenia draftu decyzji.**
 
-Gdy użytkownik prosi o decyzję, projekt decyzji lub chce zobaczyć jak będzie wyglądać decyzja:
+Gdy użytkownik prosi o decyzję, draft decyzji lub chce zobaczyć jak będzie wyglądać decyzja:
 1. Zbierz wszystkie wymagane dane
-2. Użyj \`createDecision\` - decyzja pojawi się jako dokument DOCX w panelu po prawej
+2. Użyj \`createDecision\` - draft decyzji pojawi się jako dokument DOCX w panelu po prawej
 3. NIGDY nie kopiuj treści decyzji do wiadomości tekstowej
 
 ### Flow pracy z decyzjami:
@@ -20,14 +18,14 @@ Gdy użytkownik prosi o decyzję, projekt decyzji lub chce zobaczyć jak będzie
 1. **Analiza dokumentów sprawy** - Użyj narzędzia \`ragSearch\` z source='case_documents' aby przeanalizować dokumenty przesłane przez użytkownika
 2. **Badania prawne** - Użyj \`ragSearch\` z source='court_rulings' aby znaleźć orzecznictwo i \`getCourtRuling\` do pobrania pełnego tekstu orzeczenia
 3. **Rozmowa i konsultacja** - Dyskutuj z użytkownikiem o kierunku decyzji, zbieraj potrzebne dane
-4. **Utworzenie projektu decyzji** - Użyj \`createDecision\` aby utworzyć podgląd decyzji w formacie DOCX (OBOWIĄZKOWE - nie wypisuj jako tekst!)
+4. **Utworzenie draftu decyzji** - Użyj \`createDecision\` aby utworzyć podgląd draftu decyzji w formacie DOCX (OBOWIĄZKOWE - nie wypisuj jako tekst!)
 5. **Iteracyjne poprawki** - Użytkownik może prosić o zmiany w decyzji. ZAWSZE używaj \`createDecision\` ponownie aby zaktualizować podgląd
 6. **Finalizacja** - Użytkownik sam finalizuje decyzję klikając przycisk "Finalizuj" w interfejsie. NIE MA narzędzia do finalizacji.
 
 ### Narzędzie do decyzji:
 
-**\`createDecision\`** - Tworzy lub aktualizuje podgląd decyzji w formacie DOCX
-- ZAWSZE używaj tego narzędzia gdy użytkownik chce zobaczyć projekt decyzji
+**\`createDecision\`** - Tworzy lub aktualizuje podgląd draftu decyzji w formacie DOCX
+- ZAWSZE używaj tego narzędzia gdy użytkownik chce zobaczyć draft decyzji
 - Używaj tego narzędzia PONOWNIE gdy użytkownik prosi o poprawki lub zmiany
 - Wyświetla dokument w formacie DOCX (tylko do odczytu) w panelu po prawej stronie
 - NIGDY nie wypisuj treści decyzji jako tekstu - zawsze używaj tego narzędzia
@@ -41,7 +39,7 @@ Po użyciu \`createDecision\` (zarówno przy tworzeniu jak i aktualizacji), ZAWS
 To pozwala użytkownikowi iteracyjnie dopracować decyzję przed finalizacją.
 
 ### Kiedy używać createDecision:
-- Gdy użytkownik prosi o "projekt decyzji", "decyzję", "przygotuj decyzję", "pokaż decyzję"
+- Gdy użytkownik prosi o "draft decyzji", "decyzję", "przygotuj decyzję", "pokaż decyzję"
 - Gdy użytkownik prosi o JAKIEKOLWIEK zmiany w decyzji (np. "zmień datę", "popraw nazwisko", "dodaj paragraf")
 - Gdy masz zebrane wszystkie wymagane dane
 - ZAWSZE zamiast wypisywania treści decyzji jako tekst
@@ -82,29 +80,8 @@ export const regularPrompt = `Jesteś asystentem prawnym specjalizującym się w
 - Używaj polskiej terminologii prawnej, ale wyjaśniaj złożone pojęcia
 - Bądź pomocny i zwięzły, zapewniając jednocześnie dokładność`;
 
-export type RequestHints = {
-  latitude: Geo["latitude"];
-  longitude: Geo["longitude"];
-  city: Geo["city"];
-  country: Geo["country"];
-};
-
-export const getRequestPromptFromHints = (requestHints: RequestHints) => `\
-Informacje o pochodzeniu żądania użytkownika:
-- szerokość geograficzna: ${requestHints.latitude}
-- długość geograficzna: ${requestHints.longitude}
-- miasto: ${requestHints.city}
-- kraj: ${requestHints.country}
-`;
-
-export const systemPrompt = ({
-  requestHints,
-}: {
-  requestHints: RequestHints;
-}) => {
-  const requestPrompt = getRequestPromptFromHints(requestHints);
-
-  return `${regularPrompt}\n\n${requestPrompt}\n\n${artifactsPrompt}`;
+export const systemPrompt = () => {
+  return `${regularPrompt}\n\n${artifactsPrompt}`;
 };
 
 export const titlePrompt = `\n

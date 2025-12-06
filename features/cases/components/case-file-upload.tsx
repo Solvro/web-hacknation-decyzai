@@ -28,7 +28,10 @@ interface UploadedFile {
   processingStatus?: ProcessingStatus;
 }
 
-export function CaseFileUpload({ caseId, onFileUploaded }: CaseFileUploadProps) {
+export function CaseFileUpload({
+  caseId,
+  onFileUploaded,
+}: CaseFileUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
 
   const onDrop = useCallback(

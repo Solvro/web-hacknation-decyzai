@@ -29,7 +29,7 @@ function DecisionDocumentView({ content }: { content: string }) {
       <div className="flex items-center gap-2 border-zinc-200 border-b bg-zinc-50 px-4 py-2 dark:border-zinc-700 dark:bg-zinc-800">
         <FileIcon />
         <span className="font-medium text-sm text-zinc-600 dark:text-zinc-400">
-          Podgląd decyzji
+          Podgląd draftu decyzji
         </span>
       </div>
 
@@ -329,7 +329,7 @@ export const decisionArtifact = new Artifact<
   DecisionArtifactMetadata
 >({
   kind: "decision",
-  description: "Podgląd decyzji administracyjnej w formacie DOCX.",
+  description: "Podgląd draftu decyzji administracyjnej w formacie DOCX.",
   initialize: () => {
     // No initialization needed for readonly decision preview
   },
@@ -380,6 +380,11 @@ export const decisionArtifact = new Artifact<
       onClick: async (context) => {
         const { documentId } = context;
 
+        if (!documentId || documentId === "init") {
+          toast.error("Brak dokumentu do finalizacji");
+          return;
+        }
+
         try {
           const result = await finalizeDecisionAction(documentId);
 
@@ -414,7 +419,10 @@ export const decisionArtifact = new Artifact<
           toast.error("Nie udało się wygenerować dokumentu");
         }
       },
-      isDisabled: (context) => !context.isCurrentVersion,
+      isDisabled: (context) =>
+        !context.isCurrentVersion ||
+        !context.documentId ||
+        context.documentId === "init",
     },
   ],
   toolbar: [],

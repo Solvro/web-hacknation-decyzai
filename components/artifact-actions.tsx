@@ -93,6 +93,9 @@ export const ArtifactActions = memo(
     if (prevProps.artifact.status !== nextProps.artifact.status) {
       return false;
     }
+    if (prevProps.artifact.documentId !== nextProps.artifact.documentId) {
+      return false;
+    }
     if (prevProps.currentVersionIndex !== nextProps.currentVersionIndex) {
       return false;
     }

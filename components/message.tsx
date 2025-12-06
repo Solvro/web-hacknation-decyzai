@@ -2,6 +2,7 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import equal from "fast-deep-equal";
 import { memo, useState } from "react";
+import { useArtifact } from "@/hooks/use-artifact";
 import type { Vote } from "@/lib/db/schema";
 import type { ChatMessage } from "@/lib/types";
 import { cn, sanitizeText } from "@/lib/utils";
@@ -15,11 +16,12 @@ import {
   ToolInput,
   ToolOutput,
 } from "./elements/tool";
-import { SparklesIcon } from "./icons";
+import { FileIcon, SparklesIcon } from "./icons";
 import { MessageActions } from "./message-actions";
 import { MessageEditor } from "./message-editor";
 import { MessageReasoning } from "./message-reasoning";
 import { PreviewAttachment } from "./preview-attachment";
+import { Button } from "./ui/button";
 
 const PurePreviewMessage = ({
   chatId,
@@ -47,6 +49,7 @@ const PurePreviewMessage = ({
   );
 
   useDataStream();
+  const { setArtifact } = useArtifact();
 
   return (
     <div
@@ -338,35 +341,77 @@ const PurePreviewMessage = ({
               const toolPart = part as unknown as {
                 toolCallId: string;
                 state: "input-available" | "output-available" | "output-error";
-                output?: { title?: string; message?: string; error?: string };
+                output?: {
+                  title?: string;
+                  message?: string;
+                  error?: string;
+                  documentId?: string;
+                };
+              };
+
+              const handleOpenDraft = (
+                event: React.MouseEvent<HTMLButtonElement>
+              ) => {
+                if (!toolPart.output?.documentId || !toolPart.output?.title) {
+                  return;
+                }
+                const boundingBox = event.currentTarget.getBoundingClientRect();
+                setArtifact({
+                  documentId: toolPart.output.documentId,
+                  title: toolPart.output.title,
+                  kind: "decision",
+                  content: "",
+                  isVisible: true,
+                  status: "idle",
+                  boundingBox: {
+                    left: boundingBox.x,
+                    top: boundingBox.y,
+                    width: boundingBox.width,
+                    height: boundingBox.height,
+                  },
+                });
               };
 
               return (
-                <Tool defaultOpen={false} key={toolPart.toolCallId}>
-                  <ToolHeader
-                    state={toolPart.state}
-                    type={"tool-createDecision" as any}
-                  />
-                  <ToolContent>
-                    {toolPart.state === "output-available" && (
-                      <ToolOutput
-                        errorText={toolPart.output?.error}
-                        output={
-                          toolPart.output?.message ? (
-                            <div className="space-y-2">
-                              <div className="font-medium">
-                                📋 {toolPart.output.title}
+                <div className="flex flex-col gap-2" key={toolPart.toolCallId}>
+                  <Tool defaultOpen={false}>
+                    <ToolHeader
+                      state={toolPart.state}
+                      type={"tool-createDecision" as any}
+                    />
+                    <ToolContent>
+                      {toolPart.state === "output-available" && (
+                        <ToolOutput
+                          errorText={toolPart.output?.error}
+                          output={
+                            toolPart.output?.message ? (
+                              <div className="space-y-2">
+                                <div className="font-medium">
+                                  📋 {toolPart.output.title}
+                                </div>
+                                <div className="text-muted-foreground text-sm">
+                                  {toolPart.output.message}
+                                </div>
                               </div>
-                              <div className="text-muted-foreground text-sm">
-                                {toolPart.output.message}
-                              </div>
-                            </div>
-                          ) : null
-                        }
-                      />
+                            ) : null
+                          }
+                        />
+                      )}
+                    </ToolContent>
+                  </Tool>
+                  {toolPart.state === "output-available" &&
+                    toolPart.output?.documentId && (
+                      <Button
+                        className="w-fit gap-2"
+                        onClick={handleOpenDraft}
+                        size="sm"
+                        variant="outline"
+                      >
+                        <FileIcon size={14} />
+                        Wyświetl draft decyzji
+                      </Button>
                     )}
-                  </ToolContent>
-                </Tool>
+                </div>
               );
             }
 

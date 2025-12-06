@@ -56,7 +56,7 @@ const getToolInfo = (type: ToolUIPart["type"]) => {
       icon: <GavelIcon className="size-4 shrink-0 text-amber-500" />,
     },
     "tool-createDecision": {
-      name: "Tworzenie projektu decyzji",
+      name: "Tworzenie draftu decyzji",
       icon: <FileCheckIcon className="size-4 shrink-0 text-purple-500" />,
     },
     "tool-finalizeDecision": {

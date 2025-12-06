@@ -363,6 +363,7 @@ export async function getDocumentById({ id }: { id: string }) {
 
     return selectedDocument;
   } catch (_error) {
+    console.error("Failed to get document by id", _error);
     throw new ChatSDKError(
       "bad_request:database",
       "Failed to get document by id"

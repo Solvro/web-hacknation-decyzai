@@ -514,6 +514,16 @@ export type FinalizeDecisionResult =
 export async function finalizeDecisionAction(
   documentId: string
 ): Promise<FinalizeDecisionResult> {
+  console.log("finalizeDecisionAction called with documentId:", documentId);
+
+  if (!documentId || documentId === "init") {
+    console.log("Invalid documentId:", documentId);
+    return {
+      success: false,
+      error: "Invalid document ID",
+    };
+  }
+
   const session = await auth();
 
   if (!session?.user) {

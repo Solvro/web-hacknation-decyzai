@@ -45,61 +45,58 @@ export function AppSidebar({ user }: { user: User | undefined }) {
             </Link>
             <div className="flex flex-row gap-1">
               <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      className="h-8 p-1 md:h-fit md:p-2"
-                      onClick={() => {
-                        setOpenMobile(false);
-                        router.push("/");
-                        router.refresh();
-                      }}
-                      type="button"
-                      variant="ghost"
-                    >
-                      <PlusIcon />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent align="end" className="hidden md:block">
-                    New Chat
-                  </TooltipContent>
-                </Tooltip>
-              </div>
+                <TooltipTrigger asChild>
+                  <Button
+                    className="h-8 p-1 md:h-fit md:p-2"
+                    onClick={() => {
+                      setOpenMobile(false);
+                      router.push("/");
+                      router.refresh();
+                    }}
+                    type="button"
+                    variant="ghost"
+                  >
+                    <PlusIcon />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent align="end" className="hidden md:block">
+                  New Chat
+                </TooltipContent>
+              </Tooltip>
             </div>
-          </SidebarMenu>
-        </SidebarHeader>
-        <SidebarContent>
-          {/* Navigation */}
-          <SidebarGroup>
-            <SidebarGroupLabel>Zarządzanie</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/cases" onClick={() => setOpenMobile(false)}>
-                      <FolderIcon className="h-4 w-4" />
-                      <span>Sprawy</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link
-                      href="/deadlines"
-                      onClick={() => setOpenMobile(false)}
-                    >
-                      <CalendarIcon className="h-4 w-4" />
-                      <span>Kalendarz terminów</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          </div>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarContent>
+        {/* Navigation */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Zarządzanie</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/cases" onClick={() => setOpenMobile(false)}>
+                    <FolderIcon className="h-4 w-4" />
+                    <span>Sprawy</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild>
+                  <Link href="/deadlines" onClick={() => setOpenMobile(false)}>
+                    <CalendarIcon className="h-4 w-4" />
+                    <span>Kalendarz terminów</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
-          {/* Chat History */}
-          <SidebarHistory user={user} />
-        </SidebarContent>
-        <SidebarFooter>{user && <SidebarUserNav user={user} />}</SidebarFooter>
-      </Sidebar>
+        {/* Chat History */}
+        <SidebarHistory user={user} />
+      </SidebarContent>
+      <SidebarFooter>{user && <SidebarUserNav user={user} />}</SidebarFooter>
+    </Sidebar>
   );
 }

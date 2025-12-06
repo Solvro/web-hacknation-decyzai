@@ -48,7 +48,6 @@ async function CaseChatPage({
     return notFound();
   }
 
-
   const messagesFromDb = await getMessagesByChatId({
     id: chatId,
   });
