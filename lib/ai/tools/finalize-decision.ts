@@ -16,8 +16,8 @@ import { chat } from "@/lib/db/schema";
 import { env } from "@/lib/env";
 import { generateUUID } from "@/lib/utils";
 
-// Schemat danych przekazywanych do toola
-export const GenerateDecisionDocxSchema = z.object({
+// Schemat danych decyzji administracyjnej
+export const DecisionSchema = z.object({
   znak: z.string().describe("Znak sprawy, np. DTT.123.456.2025"),
   dataDecyzji: z.string().describe("Data decyzji, np. 2025-12-06"),
   ministerImieNazwisko: z.string().describe("Imię i nazwisko Ministra"),
@@ -80,9 +80,9 @@ export const GenerateDecisionDocxSchema = z.object({
 });
 
 /**
- * Input type for DOCX generation
+ * Input type for decision generation
  */
-type DocxInput = z.infer<typeof GenerateDecisionDocxSchema>;
+export type DecisionInput = z.infer<typeof DecisionSchema>;
 
 /**
  * Return type for document generation
@@ -97,8 +97,8 @@ type DocumentResult = {
 /**
  * Generate and upload a DOCX decision document to S3 storage
  */
-async function generateAndUploadDecisionDocx(
-  input: DocxInput
+export async function generateDecisionDocx(
+  input: DecisionInput
 ): Promise<DocumentResult> {
   const {
     znak,
@@ -354,13 +354,14 @@ async function generateAndUploadDecisionDocx(
 }
 
 /**
- * Factory function to create generateDecisionDocx tool with chatId context
+ * Factory function to create finalizeDecision tool with chatId context
+ * This tool saves the decision to database and uploads to S3 for download
  */
-export function createGenerateDecisionDocxTool(chatId: string) {
+export function createFinalizeDecisionTool(chatId: string) {
   return tool({
     description:
-      "Generuje decyzję Ministra w formacie DOCX według szablonu. Wymaga, żeby czat był powiązany ze sprawą administracyjną (caseId).",
-    inputSchema: GenerateDecisionDocxSchema,
+      "Finalizuje i zapisuje decyzję administracyjną. Generuje plik DOCX, zapisuje go w systemie i umożliwia pobranie. Używaj tego narzędzia PO zatwierdzeniu projektu decyzji przez użytkownika. Wymaga powiązania czatu ze sprawą administracyjną.",
+    inputSchema: DecisionSchema,
     execute: async (input) => {
       // Get caseId from chat
       const [chatRecord] = await db
@@ -378,7 +379,7 @@ export function createGenerateDecisionDocxTool(chatId: string) {
       const caseId = chatRecord.caseId;
 
       // Generate and upload document
-      const documentResult = await generateAndUploadDecisionDocx(input);
+      const documentResult = await generateDecisionDocx(input);
 
       // Save to database
       try {

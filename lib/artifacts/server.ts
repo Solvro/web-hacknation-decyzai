@@ -1,6 +1,6 @@
 import type { UIMessageStreamWriter } from "ai";
 import type { Session } from "next-auth";
-import { textDocumentHandler } from "@/artifacts/text/server";
+import { decisionDocumentHandler } from "@/artifacts/decision/server";
 import type { ArtifactKind } from "@/components/artifact";
 import { saveDocument } from "../db/queries";
 import type { Document } from "../db/schema";
@@ -88,7 +88,7 @@ export function createDocumentHandler<T extends ArtifactKind>(config: {
  * Use this array to define the document handlers for each artifact kind.
  */
 export const documentHandlersByArtifactKind: DocumentHandler[] = [
-  textDocumentHandler,
+  decisionDocumentHandler,
 ];
 
-export const artifactKinds = ["text"] as const;
+export const artifactKinds = ["decision"] as const;

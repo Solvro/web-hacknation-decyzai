@@ -17,7 +17,6 @@ import type { ArtifactKind, UIArtifact } from "./artifact";
 import { DocumentToolCall, DocumentToolResult } from "./document";
 import { InlineDocumentSkeleton } from "./document-skeleton";
 import { FileIcon, FullscreenIcon, LoaderIcon } from "./icons";
-import { Editor } from "./text-editor";
 
 type DocumentPreviewProps = {
   isReadonly: boolean;
@@ -236,29 +235,15 @@ const DocumentHeader = memo(PureDocumentHeader, (prevProps, nextProps) => {
 });
 
 const DocumentContent = ({ document }: { document: Document }) => {
-  const { artifact } = useArtifact();
-
   const containerClassName = cn(
-    "h-[257px] overflow-y-scroll rounded-b-2xl border border-t-0 dark:border-zinc-700 dark:bg-muted",
-    {
-      "p-4 sm:px-14 sm:py-16": document.kind === "text",
-    }
+    "h-[257px] overflow-y-scroll rounded-b-2xl border border-t-0 p-4 sm:px-14 sm:py-16 dark:border-zinc-700 dark:bg-muted"
   );
-
-  const commonProps = {
-    content: document.content ?? "",
-    isCurrentVersion: true,
-    currentVersionIndex: 0,
-    status: artifact.status,
-    saveContent: () => null,
-    suggestions: [],
-  };
-
-  const handleSaveContent = () => null;
 
   return (
     <div className={containerClassName}>
-      <Editor {...commonProps} onSaveContent={handleSaveContent} />
+      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">
+        {document.content}
+      </pre>
     </div>
   );
 };

@@ -61,7 +61,7 @@ export const Suggestion = ({
       ) : (
         <motion.div
           className={cn("cursor-pointer p-1 text-muted-foreground", {
-            "-right-8 absolute": artifactKind === "text",
+            "-right-8 absolute": artifactKind === "decision",
           })}
           onClick={() => {
             setIsExpanded(true);

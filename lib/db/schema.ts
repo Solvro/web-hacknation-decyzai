@@ -114,9 +114,9 @@ export const document = pgTable(
     createdAt: timestamp("createdAt").notNull(),
     title: text("title").notNull(),
     content: text("content"),
-    kind: varchar("text", { enum: ["text"] })
+    kind: varchar("text", { enum: ["decision"] })
       .notNull()
-      .default("text"),
+      .default("decision"),
     userId: uuid("userId")
       .notNull()
       .references(() => user.id),

@@ -3,6 +3,7 @@ import "server-only";
 import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 
 import { db } from "@/lib/db/drizzle";
+import { chat } from "@/lib/db/schema";
 import { ChatSDKError } from "@/lib/errors";
 import { caseSummaryQueue } from "@/lib/queue/case-summary/queue";
 
@@ -31,7 +32,6 @@ export type CreateCaseInput = {
   priority?: CasePriority;
   assignedToId?: string;
   createdById: string;
-  chatId?: string;
   receivedAt?: Date;
   deadlineAt?: Date;
   metadata?: Record<string, unknown>;
@@ -44,7 +44,6 @@ export type UpdateCaseInput = {
   status?: CaseStatus;
   priority?: CasePriority;
   assignedToId?: string | null;
-  chatId?: string | null;
   deadlineAt?: Date | null;
   resolvedAt?: Date | null;
   aiSummary?: string | null;
@@ -98,7 +97,6 @@ export async function createCase(
         priority: input.priority ?? "normalny",
         assignedToId: input.assignedToId,
         createdById: input.createdById,
-        chatId: input.chatId,
         receivedAt: input.receivedAt ?? new Date(),
         deadlineAt: input.deadlineAt,
         metadata: input.metadata,
@@ -167,12 +165,17 @@ export async function getCaseByChatId(
   chatId: string
 ): Promise<AdministrativeCase | null> {
   try {
-    const [caseRecord] = await db
+    // Query via chat table since chat has caseId reference
+    const [chatRecord] = await db
       .select()
-      .from(administrativeCase)
-      .where(eq(administrativeCase.chatId, chatId));
+      .from(chat)
+      .where(eq(chat.id, chatId));
 
-    return caseRecord ?? null;
+    if (!chatRecord?.caseId) {
+      return null;
+    }
+
+    return getCaseById(chatRecord.caseId);
   } catch (error) {
     console.error("Failed to get case by chat id:", error);
     throw new ChatSDKError(
@@ -337,11 +340,23 @@ export function assignCaseToUser(
   return updateCase(id, { assignedToId });
 }
 
-export function linkCaseToChat(
-  id: string,
+export async function linkCaseToChat(
+  caseId: string,
   chatId: string | null
 ): Promise<AdministrativeCase> {
-  return updateCase(id, { chatId });
+  // Update the chat table's caseId field since chat has the foreign key
+  if (chatId) {
+    await db.update(chat).set({ caseId }).where(eq(chat.id, chatId));
+  }
+
+  const caseRecord = await getCaseById(caseId);
+  if (!caseRecord) {
+    throw new ChatSDKError(
+      "not_found:database",
+      "Administrative case not found"
+    );
+  }
+  return caseRecord;
 }
 
 export function updateCaseAiSummary(

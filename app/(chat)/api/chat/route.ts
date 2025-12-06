@@ -22,12 +22,11 @@ import type { VisibilityType } from "@/components/visibility-selector";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
-import { createDocument } from "@/lib/ai/tools/create-document";
-import { createGenerateDecisionDocxTool } from "@/lib/ai/tools/generate-decision-docx";
+import { createDecision } from "@/lib/ai/tools/create-decision";
+import { createFinalizeDecisionTool } from "@/lib/ai/tools/finalize-decision";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
-import { updateDocument } from "@/lib/ai/tools/update-document";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
   createStreamId,
@@ -265,14 +264,8 @@ export async function POST(request: Request) {
     // Convert file parts to text descriptions so the AI knows about uploaded documents
     const processedMessages = convertFilePartsToText(uiMessages);
 
-    // Create generateDecisionDocx tool with chatId context
-    const generateDecisionDocx = createGenerateDecisionDocxTool(id);
-
-    // Create document tools with session and dataStream context
-    const createDocumentTool = (dataStream: any) =>
-      createDocument({ session, dataStream });
-    const updateDocumentTool = (dataStream: any) =>
-      updateDocument({ session, dataStream });
+    // Create finalizeDecision tool with chatId context
+    const finalizeDecision = createFinalizeDecisionTool(id);
 
     let finalMergedUsage: AppUsage | undefined;
 
@@ -287,18 +280,16 @@ export async function POST(request: Request) {
             "ragSearch",
             "getDocument",
             "getCourtRuling",
-            "generateDecisionDocx",
-            "createDocument",
-            "updateDocument",
+            "createDecision",
+            "finalizeDecision",
           ],
           experimental_transform: smoothStream({ chunking: "word" }),
           tools: {
             ragSearch,
             getDocument,
             getCourtRuling,
-            generateDecisionDocx,
-            createDocument: createDocumentTool(dataStream),
-            updateDocument: updateDocumentTool(dataStream),
+            createDecision,
+            finalizeDecision,
           },
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,

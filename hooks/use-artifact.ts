@@ -7,7 +7,7 @@ import type { UIArtifact } from "@/components/artifact";
 export const initialArtifactData: UIArtifact = {
   documentId: "init",
   content: "",
-  kind: "text",
+  kind: "decision",
   title: "",
   status: "idle",
   isVisible: false,

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/app/(auth)/auth";
 import { getCaseById, linkCaseToChat } from "@/features/cases/queries";
-import { getChatById } from "@/lib/db/queries";
+import { getChatByCaseId, getChatById } from "@/lib/db/queries";
 import { ChatSDKError } from "@/lib/errors";
 
 import { linkChatSchema } from "../../schema";
@@ -99,14 +99,15 @@ export async function GET(_request: Request, { params }: RouteParams) {
       return NextResponse.json({ error: "Case not found" }, { status: 404 });
     }
 
-    if (!caseRecord.chatId) {
+    // Query the chat table to find chats linked to this case
+    const chatRecord = await getChatByCaseId(id);
+
+    if (!chatRecord) {
       return NextResponse.json(
         { chat: null, message: "No chat linked to this case" },
         { status: 200 }
       );
     }
-
-    const chatRecord = await getChatById({ id: caseRecord.chatId });
 
     return NextResponse.json({ chat: chatRecord });
   } catch (error) {

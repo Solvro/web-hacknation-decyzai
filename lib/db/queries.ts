@@ -243,6 +243,22 @@ export async function getChatById({ id }: { id: string }) {
   }
 }
 
+export async function getChatByCaseId(caseId: string) {
+  try {
+    const [selectedChat] = await db
+      .select()
+      .from(chat)
+      .where(eq(chat.caseId, caseId));
+
+    return selectedChat ?? null;
+  } catch (_error) {
+    throw new ChatSDKError(
+      "bad_request:database",
+      "Failed to get chat by case id"
+    );
+  }
+}
+
 export async function saveMessages({ messages }: { messages: DBMessage[] }) {
   try {
     return await db.insert(message).values(messages);
