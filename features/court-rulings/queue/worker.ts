@@ -4,7 +4,7 @@ import { Worker } from "pg-bosser";
 import { db } from "@/lib/db/drizzle";
 import { embedTexts } from "@/lib/embed";
 
-import { courtRuling } from "./db";
+import { courtRuling } from "../db";
 import {
   type CourtRulingEmbeddingJobData,
   courtRulingEmbeddingQueue,

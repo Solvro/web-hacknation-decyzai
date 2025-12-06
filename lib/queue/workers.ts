@@ -1,6 +1,6 @@
-import { courtRulingWorker } from "@/features/court-rulings/worker";
+import { courtRulingWorker } from "@/features/court-rulings/queue/worker";
+import { pdfWorker } from "@/features/documents/queue/worker";
 import { client } from "@/lib/db/drizzle";
-import { pdfWorker } from "./pdf-processing/worker";
 
 /**
  * Start all queue workers
