@@ -1,3 +1,15 @@
+# how to run
+```
+pnpm i
+docker compose up -d
+pnpm db:migrate
+cp .env.example .env.local # i zmien open api key
+pnpm dev
+```
+
+
+
+
 <a href="https://chat.vercel.ai/">
   <img alt="Next.js 14 and App Router-ready AI chatbot." src="app/(chat)/opengraph-image.png">
   <h1 align="center">Chat SDK</h1>
