@@ -4,7 +4,7 @@ import { Worker } from "pg-bosser";
 import { db } from "@/lib/db/drizzle";
 import { embedTexts } from "@/lib/embed";
 
-import { courtRuling, courtRulingEmbedding } from "./db";
+import { courtRuling } from "./db";
 import {
   type CourtRulingEmbeddingJobData,
   courtRulingEmbeddingQueue,
@@ -42,27 +42,18 @@ export const courtRulingWorker = new Worker<CourtRulingEmbeddingJobData>(
         throw new Error(`Ruling ${rulingId} not found`);
       }
 
-      // 3. Prepare texts for embedding (signature and verdict)
-      const textsToEmbed: Array<{
-        type: "signature" | "verdict";
-        content: string;
-      }> = [];
+      // 3. Combine signature and verdict into a single text for embedding
+      const contentParts: string[] = [];
 
       if (ruling.signature) {
-        textsToEmbed.push({
-          type: "signature",
-          content: `Sygnatura: ${ruling.signature}`,
-        });
+        contentParts.push(`Sygnatura: ${ruling.signature}`);
       }
 
       if (ruling.verdict) {
-        textsToEmbed.push({
-          type: "verdict",
-          content: ruling.verdict,
-        });
+        contentParts.push(ruling.verdict);
       }
 
-      if (textsToEmbed.length === 0) {
+      if (contentParts.length === 0) {
         // No content to embed - mark as completed
         await db
           .update(courtRuling)
@@ -78,26 +69,20 @@ export const courtRulingWorker = new Worker<CourtRulingEmbeddingJobData>(
         return;
       }
 
-      // 4. Generate embeddings
+      const embeddingContent = contentParts.join("\n\n");
+
+      // 4. Generate embedding
       console.log(
-        `[Court Ruling Worker] Generating ${textsToEmbed.length} embeddings for ruling ${rulingId}...`
+        `[Court Ruling Worker] Generating embedding for ruling ${rulingId}...`
       );
-      const embeddings = await embedTexts(textsToEmbed.map((t) => t.content));
+      const [embedding] = await embedTexts([embeddingContent]);
 
-      // 5. Insert embeddings
-      await db.insert(courtRulingEmbedding).values(
-        textsToEmbed.map((item, idx) => ({
-          rulingId,
-          type: item.type,
-          content: item.content,
-          embedding: embeddings[idx],
-        }))
-      );
-
-      // 6. Update status to completed
+      // 5. Update ruling with embedding
       await db
         .update(courtRuling)
         .set({
+          embeddingContent,
+          embedding,
           processingStatus: "completed",
           embeddingsProcessedAt: new Date(),
           updatedAt: new Date(),

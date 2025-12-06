@@ -85,6 +85,13 @@
       "when": 1765040112284,
       "tag": "0011_absurd_blonde_phantom",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1765041428134,
+      "tag": "0012_wooden_blacklash",
+      "breakpoints": true
     }
   ]
 }
