@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS vector;
+--> statement-breakpoint
 DO $$ BEGIN
  CREATE TYPE "public"."case_priority" AS ENUM('niski', 'normalny', 'wysoki', 'pilny');
 EXCEPTION
