@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Work_Sans, EB_Garamond, Courier_Prime } from "next/font/google";
 import { Toaster } from "sonner";
 
 import { QueryProvider } from "@/components/query-provider";
@@ -9,27 +9,36 @@ import { SessionProvider } from "next-auth/react";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://chat.vercel.ai"),
-  title: "Next.js Chatbot Template",
-  description: "Next.js chatbot template using the AI SDK.",
+  title: "System Administracji Prawnej",
+  description: "Zaawansowany system zarządzania sprawami administracyjnymi.",
 };
 
 export const viewport = {
-  maximumScale: 1, // Disable auto-zoom on mobile Safari
+  maximumScale: 1,
 };
 
-const geist = Geist({
-  subsets: ["latin"],
+const workSans = Work_Sans({
+  subsets: ["latin", "latin-ext"],
   display: "swap",
-  variable: "--font-geist",
+  variable: "--font-sans",
+  weight: ["300", "400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
+const ebGaramond = EB_Garamond({
+  subsets: ["latin", "latin-ext"],
   display: "swap",
-  variable: "--font-geist-mono",
+  variable: "--font-display",
+  weight: ["400", "500", "600", "700", "800"],
 });
 
-const LIGHT_THEME_COLOR = "hsl(0 0% 100%)";
+const courierPrime = Courier_Prime({
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  variable: "--font-mono",
+  weight: ["400", "700"],
+});
+
+const LIGHT_THEME_COLOR = "#f9f7f4";
 
 export default function RootLayout({
   children,
@@ -37,11 +46,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html className={`${geist.variable} ${geistMono.variable}`} lang="en">
+    <html 
+      className={`${workSans.variable} ${ebGaramond.variable} ${courierPrime.variable}`} 
+      lang="pl"
+    >
       <head>
         <meta content={LIGHT_THEME_COLOR} name="theme-color" />
       </head>
-      <body className="antialiased">
+      <body className="font-sans antialiased">
         <QueryProvider>
           <Toaster position="top-center" />
           <SessionProvider>{children}</SessionProvider>
