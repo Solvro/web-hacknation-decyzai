@@ -19,18 +19,14 @@ export const createCaseFormSchema = z.object({
     .max(5000, "Opis może mieć maksymalnie 5000 znaków")
     .optional()
     .or(z.literal("")),
-  type: caseTypeSchema.default("inne"),
-  priority: casePrioritySchema.default("normalny"),
+  type: caseTypeSchema,
+  priority: casePrioritySchema,
   caseNumber: z
     .string()
     .max(50, "Numer sprawy może mieć maksymalnie 50 znaków")
     .optional()
     .or(z.literal("")),
-  deadlineAt: z
-    .string()
-    .optional()
-    .or(z.literal(""))
-    .transform((val) => (val ? new Date(val) : undefined)),
+  deadlineAt: z.string().optional().or(z.literal("")),
 });
 
 export type CreateCaseFormData = z.infer<typeof createCaseFormSchema>;
@@ -44,5 +40,5 @@ export const createCaseFormDefaults: CreateCaseFormData = {
   type: "inne",
   priority: "normalny",
   caseNumber: "",
-  deadlineAt: undefined,
+  deadlineAt: "",
 };

@@ -1,9 +1,18 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { format } from "date-fns";
+import { PencilIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
 
+import {
+  casePrioritySchema,
+  caseStatusSchema,
+  caseTypeSchema,
+} from "@/app/(chat)/api/cases/schema";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,16 +38,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import type { AdministrativeCase } from "@/features/cases/db";
 import { useCases } from "@/features/cases/hooks/use-cases";
 import { useCreateCase } from "@/features/cases/hooks/use-create-case";
 import { useDeleteCase } from "@/features/cases/hooks/use-delete-case";
+import { useUpdateCase } from "@/features/cases/hooks/use-update-case";
 
 import {
   type CreateCaseFormData,
   createCaseFormDefaults,
   createCaseFormSchema,
 } from "./schema";
+
+// Edit case form schema
+const editCaseFormSchema = z.object({
+  title: z
+    .string()
+    .min(1, "Tytuł jest wymagany")
+    .max(500, "Tytuł może mieć maksymalnie 500 znaków"),
+  description: z
+    .string()
+    .max(5000, "Opis może mieć maksymalnie 5000 znaków")
+    .optional()
+    .or(z.literal("")),
+  type: caseTypeSchema,
+  status: caseStatusSchema,
+  priority: casePrioritySchema,
+  deadlineAt: z.string().optional().or(z.literal("")),
+});
+
+type EditCaseFormData = z.infer<typeof editCaseFormSchema>;
 
 const STATUS_LABELS: Record<string, string> = {
   nowa: "Nowa",
@@ -66,9 +104,245 @@ const PRIORITY_LABELS: Record<string, string> = {
   pilny: "Pilny",
 };
 
+function EditCaseSheet({
+  caseItem,
+  open,
+  onOpenChange,
+}: {
+  caseItem: AdministrativeCase | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const updateCase = useUpdateCase();
+
+  const form = useForm<EditCaseFormData>({
+    resolver: zodResolver(editCaseFormSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      type: "inne",
+      status: "nowa",
+      priority: "normalny",
+      deadlineAt: "",
+    },
+  });
+
+  // Reset form when case changes
+  useEffect(() => {
+    if (caseItem) {
+      form.reset({
+        title: caseItem.title,
+        description: caseItem.description ?? "",
+        type: caseItem.type,
+        status: caseItem.status,
+        priority: caseItem.priority,
+        deadlineAt: caseItem.deadlineAt
+          ? format(new Date(caseItem.deadlineAt), "yyyy-MM-dd")
+          : "",
+      });
+    }
+  }, [caseItem, form]);
+
+  const onSubmit = async (data: EditCaseFormData) => {
+    if (!caseItem) {
+      return;
+    }
+
+    try {
+      await updateCase.mutateAsync({
+        id: caseItem.id,
+        data: {
+          title: data.title,
+          description: data.description || null,
+          type: data.type,
+          status: data.status,
+          priority: data.priority,
+          deadlineAt: data.deadlineAt ? new Date(data.deadlineAt) : null,
+        },
+      });
+      toast.success("Sprawa została zaktualizowana");
+      onOpenChange(false);
+    } catch {
+      toast.error("Nie udało się zaktualizować sprawy");
+    }
+  };
+
+  return (
+    <Sheet onOpenChange={onOpenChange} open={open}>
+      <SheetContent className="flex flex-col overflow-hidden sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>Edytuj sprawę</SheetTitle>
+          <SheetDescription>
+            {caseItem?.caseNumber ?? "Ładowanie..."}
+          </SheetDescription>
+        </SheetHeader>
+
+        <Form {...form}>
+          <form
+            className="flex flex-1 flex-col gap-4 overflow-auto py-4"
+            onSubmit={form.handleSubmit(onSubmit)}
+          >
+            {/* Title */}
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Tytuł sprawy *</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Wpisz tytuł sprawy..." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Description */}
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Opis</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Szczegółowy opis sprawy..."
+                      rows={3}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Type and Status row */}
+            <div className="grid grid-cols-2 gap-4">
+              {/* Type */}
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Typ sprawy</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Wybierz typ" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Object.entries(TYPE_LABELS).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Status */}
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Wybierz status" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Priority and Deadline row */}
+            <div className="grid grid-cols-2 gap-4">
+              {/* Priority */}
+              <FormField
+                control={form.control}
+                name="priority"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Priorytet</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Wybierz priorytet" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Object.entries(PRIORITY_LABELS).map(
+                          ([value, label]) => (
+                            <SelectItem key={value} value={value}>
+                              {label}
+                            </SelectItem>
+                          )
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Deadline */}
+              <FormField
+                control={form.control}
+                name="deadlineAt"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Termin realizacji</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <SheetFooter className="mt-auto pt-4">
+              <Button
+                onClick={() => onOpenChange(false)}
+                type="button"
+                variant="outline"
+              >
+                Anuluj
+              </Button>
+              <Button disabled={updateCase.isPending} type="submit">
+                {updateCase.isPending ? "Zapisywanie..." : "Zapisz zmiany"}
+              </Button>
+            </SheetFooter>
+          </form>
+        </Form>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 export default function CasesPage() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const [isFormExpanded, setIsFormExpanded] = useState(false);
+  const [editingCase, setEditingCase] = useState<AdministrativeCase | null>(
+    null
+  );
+  const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
 
   const form = useForm<CreateCaseFormData>({
     resolver: zodResolver(createCaseFormSchema),
@@ -90,14 +364,29 @@ export default function CasesPage() {
   const createCase = useCreateCase();
   const deleteCase = useDeleteCase();
 
+  const handleEditCase = (caseItem: AdministrativeCase) => {
+    setEditingCase(caseItem);
+    setIsEditSheetOpen(true);
+  };
+
+  const handleEditSheetChange = (open: boolean) => {
+    setIsEditSheetOpen(open);
+    if (!open) {
+      setEditingCase(null);
+    }
+  };
+
   const onSubmit = async (formData: CreateCaseFormData) => {
     await createCase.mutateAsync({
       title: formData.title,
       description: formData.description || undefined,
       type: formData.type,
+      status: "nowa",
       priority: formData.priority,
       caseNumber: formData.caseNumber || undefined,
-      deadlineAt: formData.deadlineAt,
+      deadlineAt: formData.deadlineAt
+        ? new Date(formData.deadlineAt)
+        : undefined,
     });
 
     form.reset(createCaseFormDefaults);
@@ -270,11 +559,7 @@ export default function CasesPage() {
                           <Input
                             type="date"
                             {...field}
-                            value={
-                              field.value instanceof Date
-                                ? field.value.toISOString().split("T")[0]
-                                : (field.value ?? "")
-                            }
+                            value={field.value ?? ""}
                           />
                         </FormControl>
                         <FormMessage />
@@ -367,16 +652,35 @@ export default function CasesPage() {
                   <CardDescription>
                     Nr: {caseItem.caseNumber} | Utworzono:{" "}
                     {new Date(caseItem.createdAt).toLocaleDateString("pl-PL")}
+                    {caseItem.deadlineAt && (
+                      <>
+                        {" "}
+                        | Termin:{" "}
+                        {new Date(caseItem.deadlineAt).toLocaleDateString(
+                          "pl-PL"
+                        )}
+                      </>
+                    )}
                   </CardDescription>
                 </div>
-                <Button
-                  disabled={deleteCase.isPending}
-                  onClick={() => handleDeleteCase(caseItem.id)}
-                  size="sm"
-                  variant="destructive"
-                >
-                  Usuń
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => handleEditCase(caseItem)}
+                    size="sm"
+                    variant="outline"
+                  >
+                    <PencilIcon className="mr-1 h-4 w-4" />
+                    Edytuj
+                  </Button>
+                  <Button
+                    disabled={deleteCase.isPending}
+                    onClick={() => handleDeleteCase(caseItem.id)}
+                    size="sm"
+                    variant="destructive"
+                  >
+                    Usuń
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="flex gap-4 text-sm">
@@ -407,6 +711,13 @@ export default function CasesPage() {
           Wyświetlono {data.cases.length} z {data.count} spraw
         </div>
       ) : null}
+
+      {/* Edit Case Sheet */}
+      <EditCaseSheet
+        caseItem={editingCase}
+        onOpenChange={handleEditSheetChange}
+        open={isEditSheetOpen}
+      />
     </div>
   );
 }
