@@ -230,6 +230,9 @@ function PureArtifact({
   const { width: windowWidth, height: windowHeight } = useWindowSize();
   const isMobile = windowWidth ? windowWidth < 768 : false;
 
+  // Sidebar (chat panel) width: 30% of window, min 300px, max 50% of window
+  const sidebarWidth = windowWidth * 0.5;
+
   const artifactDefinition = artifactDefinitions.find(
     (definition) => definition.kind === artifact.kind
   );
@@ -286,6 +289,7 @@ function PureArtifact({
                 opacity: 1,
                 x: 0,
                 scale: 1,
+                width: sidebarWidth,
                 transition: {
                   delay: 0.1,
                   type: "spring",
@@ -293,20 +297,20 @@ function PureArtifact({
                   damping: 30,
                 },
               }}
-              className="relative h-dvh w-[400px] shrink-0 bg-muted dark:bg-background"
+              className="relative h-dvh shrink-0 bg-muted dark:bg-background"
               exit={{
                 opacity: 0,
                 x: 0,
                 scale: 1,
                 transition: { duration: 0 },
               }}
-              initial={{ opacity: 0, x: 10, scale: 1 }}
+              initial={{ opacity: 0, x: 10, scale: 1, width: sidebarWidth }}
             >
               <AnimatePresence>
                 {!isCurrentVersion && (
                   <motion.div
                     animate={{ opacity: 1 }}
-                    className="absolute top-0 left-0 z-50 h-dvh w-[400px] bg-zinc-900/50"
+                    className="absolute top-0 left-0 z-50 h-dvh w-full bg-zinc-900/50"
                     exit={{ opacity: 0 }}
                     initial={{ opacity: 0 }}
                   />
@@ -364,12 +368,12 @@ function PureArtifact({
                   }
                 : {
                     opacity: 1,
-                    x: 400,
+                    x: sidebarWidth,
                     y: 0,
                     height: windowHeight,
                     width: windowWidth
-                      ? windowWidth - 400
-                      : "calc(100dvw-400px)",
+                      ? windowWidth - sidebarWidth
+                      : `calc(100dvw - ${sidebarWidth}px)`,
                     borderRadius: 0,
                     transition: {
                       delay: 0,

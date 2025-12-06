@@ -2,9 +2,12 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { tool } from "ai";
 import {
   AlignmentType,
+  convertInchesToTwip,
   Document,
-  HeadingLevel,
+  Footer,
+  Header,
   Packer,
+  PageNumber,
   Paragraph,
   TextRun,
 } from "docx";
@@ -132,190 +135,319 @@ export async function generateDecisionDocx(
     forcePathStyle: true, // Required for MinIO
   });
 
+  // Font settings for consistent styling
+  const FONT_FAMILY = "Times New Roman";
+  const FONT_SIZE_NORMAL = 24; // 12pt in half-points
+  const FONT_SIZE_TITLE = 28; // 14pt in half-points
+  const FONT_SIZE_HEADER = 22; // 11pt in half-points
+  const LINE_SPACING = 276; // 1.15 line spacing (240 = single)
+
+  // Helper to create a styled paragraph
+  const createParagraph = (
+    text: string | TextRun[],
+    options: {
+      alignment?: (typeof AlignmentType)[keyof typeof AlignmentType];
+      bold?: boolean;
+      italic?: boolean;
+      size?: number;
+      spacingAfter?: number;
+      spacingBefore?: number;
+    } = {}
+  ) => {
+    const {
+      alignment = AlignmentType.LEFT,
+      bold = false,
+      italic = false,
+      size = FONT_SIZE_NORMAL,
+      spacingAfter = 120,
+      spacingBefore = 0,
+    } = options;
+
+    const children = Array.isArray(text)
+      ? text
+      : [
+          new TextRun({
+            text,
+            bold,
+            italics: italic,
+            size,
+            font: FONT_FAMILY,
+          }),
+        ];
+
+    return new Paragraph({
+      alignment,
+      spacing: {
+        after: spacingAfter,
+        before: spacingBefore,
+        line: LINE_SPACING,
+      },
+      children,
+    });
+  };
+
+  // Helper for empty line
+  const emptyLine = () =>
+    new Paragraph({
+      spacing: { after: 120 },
+      children: [],
+    });
+
   const doc = new Document({
+    styles: {
+      default: {
+        document: {
+          run: {
+            font: FONT_FAMILY,
+            size: FONT_SIZE_NORMAL,
+          },
+          paragraph: {
+            spacing: {
+              line: LINE_SPACING,
+            },
+          },
+        },
+      },
+    },
     sections: [
       {
-        properties: {},
+        properties: {
+          page: {
+            margin: {
+              top: convertInchesToTwip(1),
+              bottom: convertInchesToTwip(1),
+              left: convertInchesToTwip(1.25),
+              right: convertInchesToTwip(1),
+            },
+          },
+        },
+        headers: {
+          default: new Header({
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                children: [
+                  new TextRun({
+                    text: znak,
+                    size: FONT_SIZE_HEADER,
+                    font: FONT_FAMILY,
+                    color: "666666",
+                  }),
+                ],
+              }),
+            ],
+          }),
+        },
+        footers: {
+          default: new Footer({
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: [
+                  new TextRun({
+                    children: [
+                      "Strona ",
+                      PageNumber.CURRENT,
+                      " z ",
+                      PageNumber.TOTAL_PAGES,
+                    ],
+                    size: FONT_SIZE_HEADER,
+                    font: FONT_FAMILY,
+                    color: "666666",
+                  }),
+                ],
+              }),
+            ],
+          }),
+        },
         children: [
-          // 1. Nagłówek – Minister
-          new Paragraph({
+          // 1. Minister header (centered, bold, uppercase)
+          createParagraph(ministerStanowisko.toUpperCase(), {
             alignment: AlignmentType.CENTER,
-            children: [
-              new TextRun({
-                text: ministerStanowisko.toUpperCase(),
-                bold: true,
-              }),
-            ],
+            bold: true,
+            size: FONT_SIZE_NORMAL,
+            spacingAfter: 0,
           }),
-          new Paragraph({
+
+          // 2. Minister name (centered)
+          createParagraph(ministerImieNazwisko, {
             alignment: AlignmentType.CENTER,
-            children: [
-              new TextRun({
-                text: ministerImieNazwisko,
-              }),
-            ],
+            spacingAfter: 240,
           }),
-          new Paragraph({ text: "" }),
-          // 2. Znak i data (prawa strona)
-          new Paragraph({
+
+          // 3. Sign and date (right-aligned)
+          createParagraph(`Znak: ${znak}`, {
             alignment: AlignmentType.RIGHT,
-            children: [
-              new TextRun(`Znak: ${znak}`),
-              new TextRun({ text: "\n" }),
-              new TextRun(`Warszawa, ${dataDecyzji}`),
-            ],
+            spacingAfter: 0,
           }),
-          new Paragraph({ text: "" }),
-          // 3. Strona
-          new Paragraph({
-            children: [
+          createParagraph(`Warszawa, ${dataDecyzji}`, {
+            alignment: AlignmentType.RIGHT,
+            spacingAfter: 240,
+          }),
+
+          // 4. Party
+          createParagraph(
+            [
               new TextRun({
-                text: "Strona:",
+                text: "Strona: ",
                 bold: true,
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
               }),
-              new TextRun({ text: ` ${strona}` }),
+              new TextRun({
+                text: strona,
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
+              }),
             ],
-          }),
-          new Paragraph({ text: "" }),
-          // 4. Tytuł: DECYZJA
-          new Paragraph({
-            text: "DECYZJA",
-            heading: HeadingLevel.HEADING_1,
+            { spacingAfter: 360 }
+          ),
+
+          // 5. Title: DECYZJA (large, centered, bold)
+          createParagraph("DECYZJA", {
             alignment: AlignmentType.CENTER,
+            bold: true,
+            size: FONT_SIZE_TITLE,
+            spacingBefore: 240,
+            spacingAfter: 360,
           }),
-          new Paragraph({ text: "" }),
-          // 5. Podstawa prawna + wstęp
-          new Paragraph({
-            alignment: AlignmentType.JUSTIFIED,
-            children: [
+
+          // 6. Legal basis introduction
+          createParagraph(
+            [
               new TextRun({
                 text: "Na podstawie ",
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
               }),
               new TextRun({
                 text: podstawaPrawna,
                 italics: true,
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
               }),
               new TextRun({
-                text:
-                  `, po rozpatrzeniu odwołania ${strona} od decyzji ` +
-                  `${organPierwszejInstancji} z dnia ${dataDecyzjiPierwszejInstancji}, ` +
-                  `znak ${znakDecyzjiPierwszejInstancji}, w sprawie ${opisSprawyKrotki},`,
+                text: `, po rozpatrzeniu odwołania ${strona} od decyzji ${organPierwszejInstancji} z dnia ${dataDecyzjiPierwszejInstancji}, znak ${znakDecyzjiPierwszejInstancji}, w sprawie ${opisSprawyKrotki},`,
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
               }),
             ],
-          }),
-          new Paragraph({ text: "" }),
-          // 6. Sentencja – „UCHYLAM DECYZJĘ W CAŁOŚCI"
-          new Paragraph({
+            { alignment: AlignmentType.JUSTIFIED, spacingAfter: 360 }
+          ),
+
+          // 7. Sentence (centered, bold, uppercase)
+          createParagraph(sentencja.toUpperCase(), {
             alignment: AlignmentType.CENTER,
-            children: [
+            bold: true,
+            spacingBefore: 120,
+            spacingAfter: 360,
+          }),
+
+          // 8. Factual state header
+          createParagraph(
+            "Powyższa decyzja została wydana w następującym stanie faktycznym:",
+            {
+              alignment: AlignmentType.JUSTIFIED,
+              bold: true,
+              spacingAfter: 120,
+            }
+          ),
+
+          // 9. Factual state content
+          createParagraph(stanFaktyczny, {
+            alignment: AlignmentType.JUSTIFIED,
+            spacingAfter: 240,
+          }),
+
+          // 10. Appeal information
+          createParagraph(
+            [
               new TextRun({
-                text: sentencja.toUpperCase(),
-                bold: true,
+                text: `Strona w dniu ${dataOdwolania} złożyła odwołanie od powyższej decyzji. `,
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
+              }),
+              new TextRun({
+                text: terminowoscOdwolania,
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
               }),
             ],
-          }),
-          new Paragraph({ text: "" }),
-          // 8. Stan faktyczny – wstęp
-          new Paragraph({
-            alignment: AlignmentType.JUSTIFIED,
-            children: [
-              new TextRun({
-                text: "Powyższa decyzja została wydana w następującym stanie faktycznym:",
-                bold: true,
-              }),
-            ],
-          }),
-          new Paragraph({
-            alignment: AlignmentType.JUSTIFIED,
-            children: [new TextRun(stanFaktyczny)],
-          }),
-          new Paragraph({ text: "" }),
-          // 10. Odwołanie – wniesienie i terminowość
-          new Paragraph({
-            alignment: AlignmentType.JUSTIFIED,
-            children: [
-              new TextRun(
-                `Strona w dniu ${dataOdwolania} złożyła odwołanie od powyższej decyzji. `
-              ),
-              new TextRun(terminowoscOdwolania),
-            ],
-          }),
-          new Paragraph({ text: "" }),
-          // 11. Wnioski strony
-          new Paragraph({
-            alignment: AlignmentType.JUSTIFIED,
-            children: [
+            { alignment: AlignmentType.JUSTIFIED, spacingAfter: 240 }
+          ),
+
+          // 11. Party's requests
+          createParagraph(
+            [
               new TextRun({
                 text: "W odwołaniu strona wniosła o ",
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
               }),
               new TextRun({
                 text: zadaniaStronyWOdwolaniu,
                 italics: true,
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
               }),
-              new TextRun("."),
-            ],
-          }),
-          new Paragraph({ text: "" }),
-          // 12. Uzasadnienie – „zważył, co następuje"
-          new Paragraph({
-            alignment: AlignmentType.JUSTIFIED,
-            children: [
               new TextRun({
-                text: `Uzasadniając wydaną decyzję, ${ministerStanowisko} ${ministerImieNazwisko} zważył, co następuje:`,
-                bold: true,
+                text: ".",
+                size: FONT_SIZE_NORMAL,
+                font: FONT_FAMILY,
               }),
             ],
-          }),
-          new Paragraph({
+            { alignment: AlignmentType.JUSTIFIED, spacingAfter: 240 }
+          ),
+
+          // 12. Legal reasoning header
+          createParagraph(
+            `Uzasadniając wydaną decyzję, ${ministerStanowisko} zważył, co następuje:`,
+            {
+              alignment: AlignmentType.JUSTIFIED,
+              bold: true,
+              spacingAfter: 120,
+            }
+          ),
+
+          // 13. Legal reasoning content
+          createParagraph(uzasadnieniePrawne, {
             alignment: AlignmentType.JUSTIFIED,
-            children: [new TextRun(uzasadnieniePrawne)],
+            spacingAfter: 240,
           }),
-          new Paragraph({ text: "" }),
-          // 13. Konkluzja
-          new Paragraph({
+
+          // 14. Conclusion
+          createParagraph("Z uwagi na powyższe orzeczono jak w sentencji.", {
             alignment: AlignmentType.JUSTIFIED,
-            children: [
-              new TextRun({
-                text: "Z uwagi na powyższe orzeczono jak w sentencji.",
-              }),
-            ],
+            spacingAfter: 360,
           }),
-          new Paragraph({ text: "" }),
-          // 14. Pouczenie
-          new Paragraph({
-            alignment: AlignmentType.LEFT,
-            children: [
-              new TextRun({
-                text: "Pouczenie:",
-                bold: true,
-              }),
-            ],
+
+          // 15. Instruction header
+          createParagraph("Pouczenie:", {
+            bold: true,
+            spacingAfter: 120,
           }),
-          new Paragraph({
+
+          // 16. Instruction content
+          createParagraph(pouczenie, {
             alignment: AlignmentType.JUSTIFIED,
-            children: [new TextRun(pouczenie)],
+            spacingAfter: 480,
           }),
-          new Paragraph({ text: "" }),
-          new Paragraph({ text: "" }),
-          // 15. Podpis (z up. Ministra)
-          new Paragraph({
+
+          // 17. Signature block
+          emptyLine(),
+          createParagraph("z up. Ministra", {
             alignment: AlignmentType.RIGHT,
-            children: [
-              new TextRun({
-                text: "z up. Ministra",
-              }),
-            ],
+            spacingAfter: 60,
           }),
-          new Paragraph({
+          createParagraph(podpisImieNazwisko, {
             alignment: AlignmentType.RIGHT,
-            children: [
-              new TextRun({
-                text: podpisImieNazwisko,
-                bold: true,
-              }),
-              new TextRun({ text: "\n" }),
-              new TextRun(podpisStanowisko),
-            ],
+            bold: true,
+            spacingAfter: 0,
+          }),
+          createParagraph(podpisStanowisko, {
+            alignment: AlignmentType.RIGHT,
+            italic: true,
+            spacingAfter: 0,
           }),
         ],
       },

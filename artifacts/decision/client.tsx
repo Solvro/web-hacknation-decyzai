@@ -6,10 +6,9 @@ type DecisionArtifactMetadata = Record<string, never>;
 
 /**
  * Parses decision content and renders it with proper formatting
- * to look like a DOCX document
+ * to look like a DOCX document - matching the actual DOCX structure
  */
 function DecisionDocumentView({ content }: { content: string }) {
-  // Split content into lines for rendering
   const lines = content.split("\n");
 
   return (
@@ -18,68 +17,166 @@ function DecisionDocumentView({ content }: { content: string }) {
       <div className="flex items-center gap-2 border-zinc-200 border-b bg-zinc-50 px-4 py-2 dark:border-zinc-700 dark:bg-zinc-800">
         <FileIcon />
         <span className="font-medium text-sm text-zinc-600 dark:text-zinc-400">
-          Dokument DOCX
+          Podgląd decyzji
         </span>
       </div>
 
       {/* Document content - A4 paper style */}
-      <div className="flex-1 px-8 py-10 md:px-16 md:py-12">
-        <div className="font-serif text-[14px] text-zinc-900 leading-[1.6] dark:text-zinc-100">
+      <div className="flex-1 px-12 py-12 md:px-20 md:py-16">
+        <div className="font-serif text-[13px] text-zinc-900 leading-[1.8] dark:text-zinc-100">
           {lines.map((line, index) => {
-            // Detect centered uppercase lines (headers like "DECYZJA")
-            const isCenteredHeader =
-              line.trim() === line.trim().toUpperCase() &&
-              line.trim().length > 0 &&
-              line.trim().length < 50 &&
-              !line.includes(":");
+            const trimmedLine = line.trim();
+            const key = `line-${index}`;
 
-            // Detect section headers (lines ending with ":")
-            const isSectionHeader =
-              line.trim().endsWith(":") && line.trim().length < 80;
+            // Empty lines
+            if (trimmedLine === "") {
+              return <div className="h-3" key={key} />;
+            }
 
-            // Detect signature lines (right-aligned like "z up. Ministra")
-            const isSignatureLine =
-              line.startsWith("z up.") ||
-              line.startsWith("Znak:") ||
-              line.startsWith("Warszawa,");
-
-            // Generate a stable key from line content and index
-            const key = `line-${index}-${line.slice(0, 20).replace(/\s/g, "_")}`;
-
-            if (isCenteredHeader) {
+            // Minister header (first line, uppercase)
+            if (index === 0 && trimmedLine === trimmedLine.toUpperCase()) {
               return (
                 <p
-                  className="my-4 text-center font-bold text-lg tracking-wide"
+                  className="mb-1 text-center font-bold text-sm tracking-wide"
                   key={key}
                 >
-                  {line}
+                  {trimmedLine}
                 </p>
               );
             }
 
-            if (isSectionHeader) {
+            // Minister name (second line, after uppercase header)
+            if (
+              index === 1 &&
+              lines[0]?.trim() === lines[0]?.trim().toUpperCase()
+            ) {
               return (
-                <p className="mt-6 mb-2 font-semibold" key={key}>
-                  {line}
+                <p className="mb-4 text-center text-sm" key={key}>
+                  {trimmedLine}
                 </p>
               );
             }
 
-            if (isSignatureLine) {
+            // Sign and date (right-aligned)
+            if (
+              trimmedLine.startsWith("Znak:") ||
+              trimmedLine.startsWith("Warszawa,")
+            ) {
               return (
-                <p className="text-right" key={key}>
-                  {line}
+                <p className="text-right text-sm" key={key}>
+                  {trimmedLine}
                 </p>
               );
             }
 
-            if (line.trim() === "") {
-              return <div className="h-4" key={key} />;
+            // Party line
+            if (trimmedLine.startsWith("Strona:")) {
+              return (
+                <p className="mt-4 mb-4 text-sm" key={key}>
+                  <span className="font-semibold">Strona:</span>
+                  {trimmedLine.slice(7)}
+                </p>
+              );
             }
 
+            // Main title "DECYZJA"
+            if (trimmedLine === "DECYZJA") {
+              return (
+                <p
+                  className="my-6 text-center font-bold text-xl tracking-widest"
+                  key={key}
+                >
+                  {trimmedLine}
+                </p>
+              );
+            }
+
+            // Sentence (uppercase, centered - like "UCHYLA SIĘ...")
+            if (
+              trimmedLine === trimmedLine.toUpperCase() &&
+              trimmedLine.length > 10 &&
+              !trimmedLine.includes(":")
+            ) {
+              return (
+                <p
+                  className="my-4 text-center font-bold text-sm tracking-wide"
+                  key={key}
+                >
+                  {trimmedLine}
+                </p>
+              );
+            }
+
+            // Section headers (specific patterns)
+            if (
+              trimmedLine.startsWith(
+                "Powyższa decyzja została wydana w następującym stanie faktycznym:"
+              ) ||
+              trimmedLine.startsWith("Uzasadniając wydaną decyzję,") ||
+              trimmedLine === "Pouczenie:"
+            ) {
+              return (
+                <p className="mt-4 mb-2 text-justify font-semibold" key={key}>
+                  {trimmedLine}
+                </p>
+              );
+            }
+
+            // Legal basis (starts with "Na podstawie")
+            if (trimmedLine.startsWith("Na podstawie")) {
+              return (
+                <p className="mb-2 text-justify text-sm" key={key}>
+                  {trimmedLine}
+                </p>
+              );
+            }
+
+            // Appeal info (starts with "Strona w dniu" or "W odwołaniu")
+            if (
+              trimmedLine.startsWith("Strona w dniu") ||
+              trimmedLine.startsWith("W odwołaniu strona")
+            ) {
+              return (
+                <p className="mb-2 text-justify text-sm" key={key}>
+                  {trimmedLine}
+                </p>
+              );
+            }
+
+            // Conclusion
+            if (
+              trimmedLine === "Z uwagi na powyższe orzeczono jak w sentencji."
+            ) {
+              return (
+                <p className="mt-4 mb-4 text-justify text-sm" key={key}>
+                  {trimmedLine}
+                </p>
+              );
+            }
+
+            // Signature lines (right-aligned)
+            if (
+              trimmedLine.startsWith("z up. Ministra") ||
+              trimmedLine.startsWith("z up.") ||
+              (index > lines.length - 5 &&
+                !trimmedLine.includes(".") &&
+                trimmedLine.length < 60)
+            ) {
+              return (
+                <p className="mt-1 text-right text-sm" key={key}>
+                  {trimmedLine.startsWith("z up.") ? (
+                    trimmedLine
+                  ) : (
+                    <span className="font-semibold">{trimmedLine}</span>
+                  )}
+                </p>
+              );
+            }
+
+            // Default paragraph (justified)
             return (
-              <p className="mb-2 text-justify" key={key}>
-                {line}
+              <p className="mb-2 text-justify text-sm" key={key}>
+                {trimmedLine}
               </p>
             );
           })}
