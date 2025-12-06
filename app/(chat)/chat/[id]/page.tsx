@@ -23,6 +23,11 @@ async function ChatPage({ params }: { params: Promise<{ id: string }> }) {
     notFound();
   }
 
+  // Redirect to case-specific chat URL if chat is associated with a case
+  if (chat.caseId) {
+    redirect(`/cases/${chat.caseId}/chat/${chat.id}`);
+  }
+
   const session = await auth();
 
   if (!session) {
