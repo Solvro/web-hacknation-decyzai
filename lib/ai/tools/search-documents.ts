@@ -1,15 +1,10 @@
 import { tool } from "ai";
 import { and, cosineDistance, desc, eq, gt, inArray, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
 import { z } from "zod";
 
 import { caseDocument, documentChunk } from "@/features/documents/db";
+import { db } from "@/lib/db/drizzle";
 import { embedTexts } from "@/lib/embed";
-import { env } from "@/lib/env";
-
-const client = postgres(env.POSTGRES_URL);
-const db = drizzle(client);
 
 export const searchDocuments = tool({
   description:

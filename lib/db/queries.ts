@@ -12,14 +12,12 @@ import {
   lt,
   type SQL,
 } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
 import type { ArtifactKind } from "@/components/artifact";
 import type { VisibilityType } from "@/components/visibility-selector";
-import { env } from "../env";
 import { ChatSDKError } from "../errors";
 import type { AppUsage } from "../usage";
 import { generateUUID } from "../utils";
+import { db } from "./drizzle";
 import {
   type Chat,
   chat,
@@ -38,9 +36,6 @@ import { generateHashedPassword } from "./utils";
 // Optionally, if not using email/pass login, you can
 // use the Drizzle adapter for Auth.js / NextAuth
 // https://authjs.dev/reference/adapter/drizzle
-
-const client = postgres(env.POSTGRES_URL);
-const db = drizzle(client);
 
 export async function getUser(email: string): Promise<User[]> {
   try {

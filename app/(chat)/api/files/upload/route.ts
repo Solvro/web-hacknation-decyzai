@@ -1,13 +1,12 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
 import { NextResponse } from "next/server";
-import postgres from "postgres";
 import { z } from "zod";
 
 import { auth } from "@/app/(auth)/auth";
 import { administrativeCase } from "@/features/cases/db";
 import { caseDocument } from "@/features/documents/db";
+import { db } from "@/lib/db/drizzle";
 import { env } from "@/lib/env";
 import { pdfProcessingQueue } from "@/lib/queue/boss";
 
@@ -20,9 +19,6 @@ const s3Client = new S3Client({
   },
   forcePathStyle: true, // Required for MinIO
 });
-
-const client = postgres(env.POSTGRES_URL);
-const db = drizzle(client);
 
 const FileSchema = z.object({
   file: z

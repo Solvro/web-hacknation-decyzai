@@ -1,14 +1,9 @@
 import { tool } from "ai";
 import { asc, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
 import { z } from "zod";
 
 import { caseDocument, documentChunk } from "@/features/documents/db";
-import { env } from "@/lib/env";
-
-const client = postgres(env.POSTGRES_URL);
-const db = drizzle(client);
+import { db } from "@/lib/db/drizzle";
 
 export const getDocument = tool({
   description:

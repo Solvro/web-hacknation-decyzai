@@ -6,8 +6,6 @@ import type { Vote } from "@/lib/db/schema";
 import type { ChatMessage } from "@/lib/types";
 import { cn, sanitizeText } from "@/lib/utils";
 import { useDataStream } from "./data-stream-provider";
-import { DocumentToolResult } from "./document";
-import { DocumentPreview } from "./document-preview";
 import { MessageContent } from "./elements/message";
 import { Response } from "./elements/response";
 import {
@@ -22,7 +20,6 @@ import { MessageActions } from "./message-actions";
 import { MessageEditor } from "./message-editor";
 import { MessageReasoning } from "./message-reasoning";
 import { PreviewAttachment } from "./preview-attachment";
-import { Weather } from "./weather";
 
 const PurePreviewMessage = ({
   chatId,
@@ -161,20 +158,56 @@ const PurePreviewMessage = ({
               }
             }
 
-            if (type === "tool-getWeather") {
+            if (type === "tool-searchDocuments") {
               const { toolCallId, state } = part;
 
               return (
                 <Tool defaultOpen={true} key={toolCallId}>
-                  <ToolHeader state={state} type="tool-getWeather" />
+                  <ToolHeader state={state} type="tool-searchDocuments" />
                   <ToolContent>
                     {state === "input-available" && (
                       <ToolInput input={part.input} />
                     )}
                     {state === "output-available" && (
                       <ToolOutput
-                        errorText={undefined}
-                        output={<Weather weatherAtLocation={part.output} />}
+                        errorText={
+                          part.output && "error" in part.output
+                            ? String(part.output.error)
+                            : undefined
+                        }
+                        output={
+                          part.output && "results" in part.output ? (
+                            <div className="space-y-2">
+                              <p className="text-muted-foreground text-sm">
+                                {part.output.message}
+                              </p>
+                              {part.output.results.map(
+                                (
+                                  result: {
+                                    documentTitle: string;
+                                    pageNumber: number;
+                                    content: string;
+                                    relevanceScore: number;
+                                  },
+                                  idx: number
+                                ) => (
+                                  <div
+                                    className="rounded border p-2 text-sm"
+                                    key={idx}
+                                  >
+                                    <div className="font-medium">
+                                      {result.documentTitle} (p.
+                                      {result.pageNumber})
+                                    </div>
+                                    <div className="mt-1 line-clamp-3 text-muted-foreground">
+                                      {result.content}
+                                    </div>
+                                  </div>
+                                )
+                              )}
+                            </div>
+                          ) : null
+                        }
                       />
                     )}
                   </ToolContent>
@@ -182,79 +215,36 @@ const PurePreviewMessage = ({
               );
             }
 
-            if (type === "tool-createDocument") {
-              const { toolCallId } = part;
-
-              if (part.output && "error" in part.output) {
-                return (
-                  <div
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-500 dark:bg-red-950/50"
-                    key={toolCallId}
-                  >
-                    Error creating document: {String(part.output.error)}
-                  </div>
-                );
-              }
-
-              return (
-                <DocumentPreview
-                  isReadonly={isReadonly}
-                  key={toolCallId}
-                  result={part.output}
-                />
-              );
-            }
-
-            if (type === "tool-updateDocument") {
-              const { toolCallId } = part;
-
-              if (part.output && "error" in part.output) {
-                return (
-                  <div
-                    className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-500 dark:bg-red-950/50"
-                    key={toolCallId}
-                  >
-                    Error updating document: {String(part.output.error)}
-                  </div>
-                );
-              }
-
-              return (
-                <div className="relative" key={toolCallId}>
-                  <DocumentPreview
-                    args={{ ...part.output, isUpdate: true }}
-                    isReadonly={isReadonly}
-                    result={part.output}
-                  />
-                </div>
-              );
-            }
-
-            if (type === "tool-requestSuggestions") {
+            if (type === "tool-getDocument") {
               const { toolCallId, state } = part;
 
               return (
                 <Tool defaultOpen={true} key={toolCallId}>
-                  <ToolHeader state={state} type="tool-requestSuggestions" />
+                  <ToolHeader state={state} type="tool-getDocument" />
                   <ToolContent>
                     {state === "input-available" && (
                       <ToolInput input={part.input} />
                     )}
                     {state === "output-available" && (
                       <ToolOutput
-                        errorText={undefined}
+                        errorText={
+                          part.output && "error" in part.output
+                            ? String(part.output.error)
+                            : undefined
+                        }
                         output={
-                          "error" in part.output ? (
-                            <div className="rounded border p-2 text-red-500">
-                              Error: {String(part.output.error)}
+                          part.output &&
+                          "document" in part.output &&
+                          part.output.document ? (
+                            <div className="space-y-2">
+                              <div className="font-medium">
+                                {part.output.document.title}
+                              </div>
+                              <div className="text-muted-foreground text-sm">
+                                {part.output.totalPages} page(s)
+                              </div>
                             </div>
-                          ) : (
-                            <DocumentToolResult
-                              isReadonly={isReadonly}
-                              result={part.output}
-                              type="request-suggestions"
-                            />
-                          )
+                          ) : null
                         }
                       />
                     )}

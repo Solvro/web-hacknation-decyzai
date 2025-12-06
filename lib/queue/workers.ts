@@ -1,17 +1,11 @@
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
 import { Worker } from "pg-bosser";
-import postgres from "postgres";
 import { caseDocument, documentChunk } from "@/features/documents/db";
 import { chunkDocument } from "@/lib/chunk";
+import { client, db } from "@/lib/db/drizzle";
 import { embedTexts } from "@/lib/embed";
-import { env } from "@/lib/env";
 import { extractPdfFromUrl } from "@/lib/pdf";
 import { type PdfProcessingJobData, pdfProcessingQueue } from "./boss";
-
-// Create db connection for workers (can't use server-only queries.ts)
-const client = postgres(env.POSTGRES_URL);
-const db = drizzle(client);
 
 /**
  * PDF Processing Worker

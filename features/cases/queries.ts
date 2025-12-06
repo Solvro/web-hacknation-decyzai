@@ -1,9 +1,8 @@
 import "server-only";
 
 import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
 
+import { db } from "@/lib/db/drizzle";
 import { ChatSDKError } from "@/lib/errors";
 
 import {
@@ -13,10 +12,6 @@ import {
   type caseStatusEnum,
   type caseTypeEnum,
 } from "./db";
-
-// biome-ignore lint: Forbidden non-null assertion.
-const client = postgres(process.env.POSTGRES_URL!);
-const db = drizzle(client);
 
 // ============================================
 // Types
