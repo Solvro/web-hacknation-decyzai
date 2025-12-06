@@ -17,14 +17,17 @@ import type { ModelCatalog } from "tokenlens/core";
 import { fetchModels } from "tokenlens/fetch";
 import { getUsage } from "tokenlens/helpers";
 import { auth, type UserType } from "@/app/(auth)/auth";
+import { getCaseById } from "@/features/cases/queries";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
-import { systemPrompt } from "@/lib/ai/prompts";
+import { systemPrompt, type RequestHints } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
 import { createCreateDecisionTool } from "@/lib/ai/tools/create-decision";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
+import { getSimilarCases } from "@/lib/ai/tools/get-similar-cases";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
 import { isProductionEnvironment } from "@/lib/constants";
+import { geolocation } from "@vercel/functions";
 import {
   createStreamId,
   deleteChatById,
@@ -231,6 +234,26 @@ export async function POST(request: Request) {
 
     const uiMessages = [...convertToUIMessages(messagesFromDb), message];
 
+    const { longitude, latitude, city, country } = geolocation(request);
+
+    const requestHints: RequestHints = {
+      longitude,
+      latitude,
+      city,
+      country,
+    };
+
+    // Fetch case summary if this chat is associated with a case
+    let caseSummary: string | null = null;
+    if (caseId) {
+      try {
+        const caseRecord = await getCaseById(caseId);
+        caseSummary = caseRecord?.aiSummary ?? null;
+      } catch (error) {
+        console.warn(`Failed to fetch case summary for caseId ${caseId}:`, error);
+      }
+    }
+
     await saveMessages({
       messages: [
         {
@@ -262,13 +285,14 @@ export async function POST(request: Request) {
 
         const result = streamText({
           model: chatModel,
-          system: systemPrompt(),
+          system: systemPrompt({ requestHints, caseSummary, caseId }),
           messages: convertToModelMessages(processedMessages),
           stopWhen: stepCountIs(5),
           experimental_activeTools: [
             "ragSearch",
             "getDocument",
             "getCourtRuling",
+            "getSimilarCases",
             "createDecision",
           ],
           experimental_transform: smoothStream({ chunking: "word" }),
@@ -276,6 +300,7 @@ export async function POST(request: Request) {
             ragSearch,
             getDocument,
             getCourtRuling,
+            getSimilarCases,
             createDecision,
           },
           experimental_telemetry: {

@@ -8,6 +8,7 @@ import {
   timestamp,
   uuid,
   varchar,
+  vector,
 } from "drizzle-orm/pg-core";
 
 import { user } from "@/lib/db/schema";
@@ -77,6 +78,7 @@ export const administrativeCase = pgTable("AdministrativeCase", {
   // Streszczenie wygenerowane przez AI
   aiSummary: text("aiSummary"),
   aiSummaryUpdatedAt: timestamp("aiSummaryUpdatedAt"),
+  embeddedAiSummary: vector("embeddedAiSummary", { dimensions: 1536 }),
 
   // Ocena ryzyka przez AI (0-100)
   aiRiskScore: integer("aiRiskScore"),

@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ArtifactKind } from "@/components/artifact";
 import type { getCourtRuling } from "./ai/tools/get-court-ruling";
 import type { getDocument } from "./ai/tools/get-document";
+import type { getSimilarCases } from "./ai/tools/get-similar-cases";
 import type { ragSearch } from "./ai/tools/rag-search";
 import type { Suggestion } from "./db/schema";
 import type { AppUsage } from "./usage";
@@ -18,11 +19,13 @@ export type MessageMetadata = z.infer<typeof messageMetadataSchema>;
 type ragSearchTool = InferUITool<typeof ragSearch>;
 type getDocumentTool = InferUITool<typeof getDocument>;
 type getCourtRulingTool = InferUITool<typeof getCourtRuling>;
+type getSimilarCasesTool = InferUITool<typeof getSimilarCases>;
 
 export type ChatTools = {
   ragSearch: ragSearchTool;
   getDocument: getDocumentTool;
   getCourtRuling: getCourtRulingTool;
+  getSimilarCases: getSimilarCasesTool;
 };
 
 export type CustomUIDataTypes = {

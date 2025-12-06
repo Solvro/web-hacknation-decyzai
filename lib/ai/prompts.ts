@@ -1,3 +1,5 @@
+import type { geolocation } from "@vercel/functions";
+
 export const artifactsPrompt = `
 ## Generowanie decyzji administracyjnych
 
@@ -80,8 +82,56 @@ export const regularPrompt = `Jesteś asystentem prawnym specjalizującym się w
 - Używaj polskiej terminologii prawnej, ale wyjaśniaj złożone pojęcia
 - Bądź pomocny i zwięzły, zapewniając jednocześnie dokładność`;
 
-export const systemPrompt = () => {
-  return `${regularPrompt}\n\n${artifactsPrompt}`;
+type Geo = ReturnType<typeof geolocation>;
+
+export type RequestHints = {
+  latitude: Geo["latitude"];
+  longitude: Geo["longitude"];
+  city: Geo["city"];
+  country: Geo["country"];
+};
+
+const getCaseSummaryPrompt = (caseSummary: string | null, caseId?: string) => {
+  if (!caseSummary) {
+    return "";
+  }
+  
+  const excludeInstruction = caseId 
+    ? `\n\n**WAŻNE:** Przy używaniu narzędzia \`getSimilarCases\`, ZAWSZE przekaż \`excludeCaseId: "${caseId}"\` aby wykluczyć aktualną sprawę z wyników wyszukiwania.`
+    : "";
+  
+  return `
+
+## Kontekst aktualnej sprawy
+
+Ta rozmowa jest prowadzona w kontekście konkretnej sprawy administracyjnej. Poniżej znajduje się streszczenie sprawy wygenerowane przez AI:
+
+${caseSummary}
+
+**Ważne:** To streszczenie może zawierać kluczowe informacje o sprawie. Użyj go jako kontekstu, ale jeśli potrzebujesz szczegółowych informacji, użyj narzędzia \`ragSearch\` aby przeszukać dokumenty sprawy lub \`getSimilarCases\` aby znaleźć podobne przypadki.${excludeInstruction}`;
+};
+
+const getRequestPromptFromHints = (requestHints: RequestHints) => `\
+Informacje o pochodzeniu żądania użytkownika:
+- szerokość geograficzna: ${requestHints.latitude}
+- długość geograficzna: ${requestHints.longitude}
+- miasto: ${requestHints.city}
+- kraj: ${requestHints.country}
+`;
+
+export const systemPrompt = ({
+  requestHints,
+  caseSummary = null,
+  caseId,
+}: {
+  requestHints: RequestHints;
+  caseSummary?: string | null;
+  caseId?: string;
+}) => {
+  const requestPrompt = getRequestPromptFromHints(requestHints);
+  const caseSummaryPrompt = getCaseSummaryPrompt(caseSummary, caseId);
+
+  return `${regularPrompt}${caseSummaryPrompt}\n\n${requestPrompt}\n\n${artifactsPrompt}`;
 };
 
 export const titlePrompt = `\n

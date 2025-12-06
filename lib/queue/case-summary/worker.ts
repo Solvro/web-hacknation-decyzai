@@ -6,6 +6,7 @@ import { administrativeCase } from "@/features/cases/db";
 import { caseDocument } from "@/features/documents/db";
 import { chatModel } from "@/lib/ai/providers";
 import { db } from "@/lib/db/drizzle";
+import { embedTexts } from "@/lib/embed";
 
 import { type CaseSummaryJobData, caseSummaryQueue } from "./queue";
 
@@ -145,8 +146,23 @@ ${documentsSummaries}
         })
         .where(eq(administrativeCase.id, caseId));
 
+      // 7. Generate embedding for the summary
       console.log(
-        `[Case Summary Worker] Successfully generated summary for case ${caseId}`
+        `[Case Summary Worker] Generating embedding for case ${caseId} summary...`
+      );
+
+      const [embedding] = await embedTexts([summary]);
+
+      // 8. Update case with embedding
+      await db
+        .update(administrativeCase)
+        .set({
+          embeddedAiSummary: embedding,
+        })
+        .where(eq(administrativeCase.id, caseId));
+
+      console.log(
+        `[Case Summary Worker] Successfully generated summary and embedding for case ${caseId}`
       );
     } catch (error) {
       const _errorMessage =

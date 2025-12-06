@@ -89,7 +89,6 @@ export async function POST(request: NextRequest) {
           caseId: resolvedCaseId,
           title: originalFilename,
           type: "inne",
-          status: "wersja_robocza",
           fileUrl: publicUrl,
           fileName: filename,
           processingStatus: "pending",
