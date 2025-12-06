@@ -1,7 +1,8 @@
 import { load } from "cheerio";
-import { courtRulingEmbeddingQueue } from "../features/court-rulings/queue/queue";
-import { courtRuling } from "../features/court-rulings/db";
+
 import { db, client } from "../lib/db/drizzle";
+import { courtRuling } from "../features/court-rulings/db";
+import { courtRulingEmbeddingQueue } from "../features/court-rulings/queue/queue";
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
