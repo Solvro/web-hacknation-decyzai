@@ -18,7 +18,6 @@
     "db:check": "drizzle-kit check",
     "db:up": "drizzle-kit up",
     "db:nuke": "npx tsx lib/db/nuke.ts",
-    "local:nuke": "docker-compose down && docker volume rm postgres_data minio_data redis_data 2>/dev/null || true && docker-compose up -d && pnpm db:nuke",
     "test": "export PLAYWRIGHT=True && pnpm exec playwright test"
   },
   "dependencies": {
