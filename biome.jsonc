@@ -35,7 +35,7 @@
         /* Needs more work to fix */
         "noExcessiveCognitiveComplexity": "off",
 
-        /* This one has false positives. It's a bit... iffy 😉 */
+        /* This one has false positives. It's a bit... iffy */
         "useSimplifiedLogicExpression": "off"
       },
       "style": {
