@@ -1,20 +1,21 @@
 "use client";
 
+import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import type { AdministrativeCase } from "@/features/cases/db";
-import { useCases } from "@/features/cases/hooks/use-cases";
 import { CaseFilters } from "@/features/cases/components/case-filters";
 import { CaseList } from "@/features/cases/components/case-list";
-import { CreateCaseForm } from "@/features/cases/components/create-case-form";
 import { EditCaseSheet } from "@/features/cases/components/edit-case-sheet";
+import { useCases } from "@/features/cases/hooks/use-cases";
 
 export default function CasesPage() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const [editingCase, setEditingCase] = useState<AdministrativeCase | null>(
     null
   );
-  const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   const { data, isLoading, error, refetch } = useCases({
     status: statusFilter as
@@ -30,11 +31,16 @@ export default function CasesPage() {
 
   const handleEditCase = (caseItem: AdministrativeCase) => {
     setEditingCase(caseItem);
-    setIsEditSheetOpen(true);
+    setIsSheetOpen(true);
   };
 
-  const handleEditSheetChange = (open: boolean) => {
-    setIsEditSheetOpen(open);
+  const handleCreateCase = () => {
+    setEditingCase(null);
+    setIsSheetOpen(true);
+  };
+
+  const handleSheetChange = (open: boolean) => {
+    setIsSheetOpen(open);
     if (!open) {
       setEditingCase(null);
     }
@@ -42,15 +48,17 @@ export default function CasesPage() {
 
   return (
     <div className="container mx-auto p-6">
-      <div className="mb-8">
-        <h1 className="mb-2 font-bold text-3xl">Sprawy Administracyjne</h1>
-        <p className="text-muted-foreground">
-          Zarządzaj sprawami administracyjnymi w systemie
-        </p>
-      </div>
-
-      <div className="mb-6">
-        <CreateCaseForm onSuccess={refetch} />
+      <div className="mb-8 flex items-start justify-between">
+        <div>
+          <h1 className="mb-2 font-bold text-3xl">Sprawy Administracyjne</h1>
+          <p className="text-muted-foreground">
+            Zarządzaj sprawami administracyjnymi w systemie
+          </p>
+        </div>
+        <Button onClick={handleCreateCase}>
+          <PlusIcon className="mr-2 h-4 w-4" />
+          Utwórz sprawę
+        </Button>
       </div>
 
       <CaseFilters
@@ -83,10 +91,10 @@ export default function CasesPage() {
 
       <EditCaseSheet
         caseItem={editingCase}
-        onOpenChange={handleEditSheetChange}
-        open={isEditSheetOpen}
+        onOpenChange={handleSheetChange}
+        onSuccess={refetch}
+        open={isSheetOpen}
       />
     </div>
   );
 }
-

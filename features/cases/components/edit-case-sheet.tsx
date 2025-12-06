@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import {
     Form,
     FormControl,
+    FormDescription,
     FormField,
     FormItem,
     FormLabel,
@@ -39,11 +40,11 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import type { AdministrativeCase } from "@/features/cases/db";
+import { useCreateCase } from "@/features/cases/hooks/use-create-case";
 import { useUpdateCase } from "@/features/cases/hooks/use-update-case";
 import { PRIORITY_LABELS, STATUS_LABELS, TYPE_LABELS } from "./labels";
 
-
-const editCaseFormSchema = z.object({
+const caseFormSchema = z.object({
     title: z
         .string()
         .min(1, "Tytuł jest wymagany")
@@ -53,32 +54,42 @@ const editCaseFormSchema = z.object({
         .max(5000, "Opis może mieć maksymalnie 5000 znaków")
         .optional()
         .or(z.literal("")),
+    caseNumber: z
+        .string()
+        .max(100, "Numer sprawy może mieć maksymalnie 100 znaków")
+        .optional()
+        .or(z.literal("")),
     type: caseTypeSchema,
     status: caseStatusSchema,
     priority: casePrioritySchema,
     deadlineAt: z.string().optional().or(z.literal("")),
 });
 
-type EditCaseFormData = z.infer<typeof editCaseFormSchema>;
+type CaseFormData = z.infer<typeof caseFormSchema>;
 
-interface EditCaseSheetProps {
+interface CaseSheetProps {
     caseItem: AdministrativeCase | null;
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    onSuccess?: () => void;
 }
 
 export function EditCaseSheet({
     caseItem,
     open,
     onOpenChange,
-}: EditCaseSheetProps) {
+    onSuccess,
+}: CaseSheetProps) {
     const updateCase = useUpdateCase();
+    const createCase = useCreateCase();
+    const isEditing = !!caseItem;
 
-    const form = useForm<EditCaseFormData>({
-        resolver: zodResolver(editCaseFormSchema),
+    const form = useForm<CaseFormData>({
+        resolver: zodResolver(caseFormSchema),
         defaultValues: {
             title: "",
             description: "",
+            caseNumber: "",
             type: "inne",
             status: "nowa",
             priority: "normalny",
@@ -91,6 +102,7 @@ export function EditCaseSheet({
             form.reset({
                 title: caseItem.title,
                 description: caseItem.description ?? "",
+                caseNumber: caseItem.caseNumber ?? "",
                 type: caseItem.type,
                 status: caseItem.status,
                 priority: caseItem.priority,
@@ -98,30 +110,54 @@ export function EditCaseSheet({
                     ? format(new Date(caseItem.deadlineAt), "yyyy-MM-dd")
                     : "",
             });
+        } else {
+            form.reset({
+                title: "",
+                description: "",
+                caseNumber: "",
+                type: "inne",
+                status: "nowa",
+                priority: "normalny",
+                deadlineAt: "",
+            });
         }
     }, [caseItem, form]);
 
-    const onSubmit = async (data: EditCaseFormData) => {
-        if (!caseItem) {
-            return;
-        }
-
+    const onSubmit = async (data: CaseFormData) => {
         try {
-            await updateCase.mutateAsync({
-                id: caseItem.id,
-                data: {
+            if (isEditing) {
+                await updateCase.mutateAsync({
+                    id: caseItem.id,
+                    data: {
+                        title: data.title,
+                        description: data.description || null,
+                        type: data.type,
+                        status: data.status,
+                        priority: data.priority,
+                        deadlineAt: data.deadlineAt ? new Date(data.deadlineAt) : null,
+                    },
+                });
+                toast.success("Sprawa została zaktualizowana");
+            } else {
+                await createCase.mutateAsync({
                     title: data.title,
-                    description: data.description || null,
+                    description: data.description || undefined,
+                    caseNumber: data.caseNumber || undefined,
                     type: data.type,
                     status: data.status,
                     priority: data.priority,
-                    deadlineAt: data.deadlineAt ? new Date(data.deadlineAt) : null,
-                },
-            });
-            toast.success("Sprawa została zaktualizowana");
+                    deadlineAt: data.deadlineAt ? new Date(data.deadlineAt) : undefined,
+                });
+                toast.success("Sprawa została utworzona");
+                onSuccess?.();
+            }
             onOpenChange(false);
         } catch {
-            toast.error("Nie udało się zaktualizować sprawy");
+            toast.error(
+                isEditing
+                    ? "Nie udało się zaktualizować sprawy"
+                    : "Nie udało się utworzyć sprawy"
+            );
         }
     };
 
@@ -129,9 +165,13 @@ export function EditCaseSheet({
         <Sheet onOpenChange={onOpenChange} open={open}>
             <SheetContent className="flex flex-col overflow-hidden sm:max-w-lg">
                 <SheetHeader>
-                    <SheetTitle>Edytuj sprawę</SheetTitle>
+                    <SheetTitle>
+                        {isEditing ? "Edytuj sprawę" : "Utwórz nową sprawę"}
+                    </SheetTitle>
                     <SheetDescription>
-                        {caseItem?.caseNumber ?? "Ładowanie..."}
+                        {isEditing
+                            ? caseItem?.caseNumber ?? "Ładowanie..."
+                            : "Wypełnij formularz aby utworzyć nową sprawę administracyjną"}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -153,6 +193,25 @@ export function EditCaseSheet({
                                 </FormItem>
                             )}
                         />
+
+                        {!isEditing && (
+                            <FormField
+                                control={form.control}
+                                name="caseNumber"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Numer sprawy</FormLabel>
+                                        <FormControl>
+                                            <Input placeholder="np. MSIT/2025/00001" {...field} />
+                                        </FormControl>
+                                        <FormDescription>
+                                            Opcjonalnie - zostanie wygenerowany automatycznie
+                                        </FormDescription>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        )}
 
                         <FormField
                             control={form.control}
@@ -275,8 +334,15 @@ export function EditCaseSheet({
                             >
                                 Anuluj
                             </Button>
-                            <Button disabled={updateCase.isPending} type="submit">
-                                {updateCase.isPending ? "Zapisywanie..." : "Zapisz zmiany"}
+                            <Button
+                                disabled={updateCase.isPending || createCase.isPending}
+                                type="submit"
+                            >
+                                {updateCase.isPending || createCase.isPending
+                                    ? "Zapisywanie..."
+                                    : isEditing
+                                        ? "Zapisz zmiany"
+                                        : "Utwórz sprawę"}
                             </Button>
                         </SheetFooter>
                     </form>
