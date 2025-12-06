@@ -16,7 +16,10 @@ export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
 
 export const PROCESSING_STATUS_LABELS: Record<string, string> = {
   pending: "Oczekuje",
-  processing: "Przetwarzanie...",
+  extracting: "Wyodrębnianie tekstu...",
+  embedding: "Generowanie embeddingów...",
+  classifying: "Klasyfikacja dokumentu...",
+  summarizing: "Generowanie streszczenia...",
   completed: "Przetworzony",
   failed: "Błąd",
 } as const;

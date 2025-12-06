@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import type { ProcessingStatus } from "@/lib/types";
 
 interface CaseFileUploadProps {
   caseId: string;
@@ -24,10 +25,10 @@ interface UploadedFile {
   size: number;
   url: string;
   uploadedAt: Date;
-  processingStatus?: "pending" | "processing" | "completed" | "failed";
+  processingStatus?: ProcessingStatus;
 }
 
-export function CaseFileUpload({ caseId }: CaseFileUploadProps) {
+export function CaseFileUpload({ caseId, onFileUploaded }: CaseFileUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
 
   const onDrop = useCallback(
@@ -87,12 +88,13 @@ export function CaseFileUpload({ caseId }: CaseFileUploadProps) {
           toast.success(
             `Przesłano ${successfulUploads.length} ${successfulUploads.length === 1 ? "plik" : "plików"}`
           );
+          onFileUploaded?.();
         }
       } finally {
         setIsUploading(false);
       }
     },
-    [caseId]
+    [caseId, onFileUploaded]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({

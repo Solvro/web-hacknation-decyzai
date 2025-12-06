@@ -48,7 +48,10 @@ export type ChatMessage = UIMessage<
 
 export type ProcessingStatus =
   | "pending"
-  | "processing"
+  | "extracting"
+  | "embedding"
+  | "classifying"
+  | "summarizing"
   | "completed"
   | "failed";
 

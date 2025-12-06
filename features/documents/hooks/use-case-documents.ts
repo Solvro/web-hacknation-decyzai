@@ -22,7 +22,10 @@ export function useCaseDocuments(caseId: string) {
         const hasProcessing = latestData?.some(
           (doc) =>
             doc.processingStatus === "pending" ||
-            doc.processingStatus === "processing"
+            doc.processingStatus === "extracting" ||
+            doc.processingStatus === "embedding" ||
+            doc.processingStatus === "classifying" ||
+            doc.processingStatus === "summarizing"
         );
         return hasProcessing ? 3000 : 0;
       },

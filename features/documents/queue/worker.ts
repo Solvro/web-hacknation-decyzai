@@ -20,11 +20,11 @@ export const pdfWorker = new Worker<PdfProcessingJobData>(
     console.log(`[PDF Worker] Starting processing for document ${documentId}`);
 
     try {
-      // 1. Update status to processing
+      // 1. Update status to extracting
       await db
         .update(caseDocument)
         .set({
-          processingStatus: "processing",
+          processingStatus: "extracting",
           updatedAt: new Date(),
         })
         .where(eq(caseDocument.id, documentId));
@@ -54,29 +54,33 @@ export const pdfWorker = new Worker<PdfProcessingJobData>(
       );
 
       if (chunks.length === 0) {
-        // No content to embed - mark as completed
-        await db
-          .update(caseDocument)
-          .set({
-            processingStatus: "completed",
-            aiProcessedAt: new Date(),
-            updatedAt: new Date(),
-          })
-          .where(eq(caseDocument.id, documentId));
+        // No content to embed - queue summary generation anyway (will skip)
+        await documentSummaryQueue.send({
+          documentId,
+        });
         console.log(
-          `[PDF Worker] Document ${documentId} has no content, marked as completed`
+          `[PDF Worker] Document ${documentId} has no content, queued for summary check`
         );
         return;
       }
 
-      // 5. Generate embeddings
+      // 5. Update status to embedding
+      await db
+        .update(caseDocument)
+        .set({
+          processingStatus: "embedding",
+          updatedAt: new Date(),
+        })
+        .where(eq(caseDocument.id, documentId));
+
+      // 6. Generate embeddings
       const texts = chunks.map((c) => c.content);
       console.log(
         `[PDF Worker] Generating embeddings for ${texts.length} chunks...`
       );
       const embeddings = await embedTexts(texts);
 
-      // 6. Insert chunks with embeddings in batches
+      // 7. Insert chunks with embeddings in batches
       const BATCH_SIZE = 100;
       for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
         const batchChunks = chunks.slice(i, i + BATCH_SIZE);
@@ -94,19 +98,9 @@ export const pdfWorker = new Worker<PdfProcessingJobData>(
         );
       }
 
-      // 7. Update status to completed
-      await db
-        .update(caseDocument)
-        .set({
-          processingStatus: "completed",
-          aiProcessedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(caseDocument.id, documentId));
-
       console.log(`[PDF Worker] Successfully processed document ${documentId}`);
 
-      // 8. Queue document summary generation
+      // 8. Queue document summary generation (will set status to classifying/summarizing/completed)
       await documentSummaryQueue.send({
         documentId,
       });

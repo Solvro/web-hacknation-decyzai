@@ -96,8 +96,16 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
 
       if (chunks.length === 0) {
         console.log(
-          `[Document Summary Worker] Document ${documentId} has no chunks, skipping summary`
+          `[Document Summary Worker] Document ${documentId} has no chunks, marking as completed`
         );
+        await db
+          .update(caseDocument)
+          .set({
+            processingStatus: "completed",
+            aiProcessedAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .where(eq(caseDocument.id, documentId));
         return;
       }
 
@@ -108,7 +116,16 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
         .map((chunk) => chunk.content)
         .join("\n\n");
 
-      // 4. Classify document type using AI
+      // 4. Update status to classifying
+      await db
+        .update(caseDocument)
+        .set({
+          processingStatus: "classifying",
+          updatedAt: new Date(),
+        })
+        .where(eq(caseDocument.id, documentId));
+
+      // 5. Classify document type using AI
       console.log(
         `[Document Summary Worker] Classifying document type for ${documentId}...`
       );
@@ -124,7 +141,17 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
         `[Document Summary Worker] Document ${documentId} classified as "${classification.type}" with confidence ${classification.confidence}: ${classification.reasoning}`
       );
 
-      // 5. Generate summary using Vercel AI SDK
+      // 6. Update status to summarizing
+      await db
+        .update(caseDocument)
+        .set({
+          processingStatus: "summarizing",
+          type: classification.type as (typeof caseDocument.type.enumValues)[number],
+          updatedAt: new Date(),
+        })
+        .where(eq(caseDocument.id, documentId));
+
+      // 7. Generate summary using Vercel AI SDK
       console.log(
         `[Document Summary Worker] Generating summary for document ${documentId} from ${selectedChunks.length} chunks...`
       );
@@ -135,11 +162,11 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
         prompt: `Tytuł dokumentu: ${document.title}\n\nTreść dokumentu:\n${documentContent}`,
       });
 
-      // 6. Update document with AI summary and classified type
+      // 8. Update document with AI summary and mark as completed
       await db
         .update(caseDocument)
         .set({
-          type: classification.type as (typeof caseDocument.type.enumValues)[number],
+          processingStatus: "completed",
           aiSummary: summary,
           aiProcessedAt: new Date(),
           updatedAt: new Date(),
@@ -150,7 +177,7 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
         `[Document Summary Worker] Successfully generated summary for document ${documentId}`
       );
 
-      // 7. Queue case summary regeneration
+      // 9. Queue case summary regeneration
       await caseSummaryQueue.send({
         caseId: document.caseId,
         trigger: "document_updated",
@@ -161,15 +188,23 @@ export const documentSummaryWorker = new Worker<DocumentSummaryJobData>(
         `[Document Summary Worker] Queued case summary regeneration for case ${document.caseId}`
       );
     } catch (error) {
-      const _errorMessage =
+      const errorMessage =
         error instanceof Error ? error.message : "Unknown error";
       console.error(
         `[Document Summary Worker] Failed to generate summary for document ${documentId}:`,
         error
       );
 
-      // Don't mark as failed - summary is a nice-to-have, not critical
-      // Just log the error and continue
+      // Mark document as failed
+      await db
+        .update(caseDocument)
+        .set({
+          processingStatus: "failed",
+          processingError: errorMessage,
+          updatedAt: new Date(),
+        })
+        .where(eq(caseDocument.id, documentId));
+
       throw error;
     }
   }

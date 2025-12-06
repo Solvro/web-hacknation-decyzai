@@ -39,7 +39,10 @@ export const documentTypeEnum = pgEnum("document_type", [
  */
 export const processingStatusEnum = pgEnum("processing_status", [
   "pending", // Oczekuje na przetworzenie
-  "processing", // W trakcie przetwarzania
+  "extracting", // Wyodrębnianie tekstu z PDF
+  "embedding", // Generowanie embeddingów
+  "classifying", // Klasyfikacja typu dokumentu
+  "summarizing", // Generowanie streszczenia
   "completed", // Przetworzony pomyślnie
   "failed", // Błąd przetwarzania
 ]);

@@ -24,14 +24,17 @@ export function useAttachmentsProcessingStatus(
   attachments: Attachment[],
   onStatusChange?: (documentId: string, status: ProcessingStatus) => void
 ) {
-  // Filter attachments that need polling (must have documentId and be pending/processing)
+  // Filter attachments that need polling (must have documentId and be in progress)
   const pendingAttachments = useMemo(
     () =>
       attachments.filter(
         (a): a is Attachment & { documentId: string } =>
           !!a.documentId &&
           (a.processingStatus === "pending" ||
-            a.processingStatus === "processing")
+            a.processingStatus === "extracting" ||
+            a.processingStatus === "embedding" ||
+            a.processingStatus === "classifying" ||
+            a.processingStatus === "summarizing")
       ),
     [attachments]
   );
@@ -70,7 +73,10 @@ export function useAttachmentsProcessingStatus(
       attachments.some(
         (a) =>
           a.processingStatus === "pending" ||
-          a.processingStatus === "processing"
+          a.processingStatus === "extracting" ||
+          a.processingStatus === "embedding" ||
+          a.processingStatus === "classifying" ||
+          a.processingStatus === "summarizing"
       ),
     [attachments]
   );
