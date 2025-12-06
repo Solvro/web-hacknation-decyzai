@@ -6,6 +6,7 @@ import {
   smoothStream,
   stepCountIs,
   streamText,
+  type UIMessage,
 } from "ai";
 import { unstable_cache as cache } from "next/cache";
 import { after } from "next/server";
@@ -21,10 +22,8 @@ import type { VisibilityType } from "@/components/visibility-selector";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
-import { createDocument } from "@/lib/ai/tools/create-document";
-import { getWeather } from "@/lib/ai/tools/get-weather";
-import { requestSuggestions } from "@/lib/ai/tools/request-suggestions";
-import { updateDocument } from "@/lib/ai/tools/update-document";
+import { getDocument } from "@/lib/ai/tools/get-document";
+import { searchDocuments } from "@/lib/ai/tools/search-documents";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
   createStreamId,
@@ -43,6 +42,47 @@ import type { AppUsage } from "@/lib/usage";
 import { convertToUIMessages, generateUUID } from "@/lib/utils";
 import { generateTitleFromUserMessage } from "../../actions";
 import { type PostRequestBody, postRequestBodySchema } from "./schema";
+
+/**
+ * Converts file parts in messages to text parts that describe the uploaded documents.
+ * This allows the AI to know about uploaded files without needing to download them.
+ */
+function convertFilePartsToText(messages: UIMessage[]): UIMessage[] {
+  return messages.map((message) => {
+    const fileParts = message.parts.filter(
+      (part) => part.type === "file" && "documentId" in part
+    );
+
+    if (fileParts.length === 0) {
+      return message;
+    }
+
+    // Create a text description of the uploaded files
+    const fileDescriptions = fileParts
+      .map((part) => {
+        const filePart = part as unknown as {
+          type: "file";
+          name: string;
+          documentId: string;
+        };
+        return `- Document "${filePart.name}" (ID: ${filePart.documentId})`;
+      })
+      .join("\n");
+
+    const fileNotice = {
+      type: "text" as const,
+      text: `[User uploaded the following document(s):\n${fileDescriptions}\n\nUse the searchDocuments tool to find specific information, or getDocument tool to read the full content of a document.]`,
+    };
+
+    // Filter out file parts and add the text notice
+    const nonFileParts = message.parts.filter((part) => part.type !== "file");
+
+    return {
+      ...message,
+      parts: [fileNotice, ...nonFileParts],
+    } as UIMessage;
+  });
+}
 
 export const maxDuration = 60;
 
@@ -172,6 +212,9 @@ export async function POST(request: Request) {
     const streamId = generateUUID();
     await createStreamId({ streamId, chatId: id });
 
+    // Convert file parts to text descriptions so the AI knows about uploaded documents
+    const processedMessages = convertFilePartsToText(uiMessages);
+
     let finalMergedUsage: AppUsage | undefined;
 
     const stream = createUIMessageStream({
@@ -179,23 +222,13 @@ export async function POST(request: Request) {
         const result = streamText({
           model: chatModel,
           system: systemPrompt({ requestHints }),
-          messages: convertToModelMessages(uiMessages),
+          messages: convertToModelMessages(processedMessages),
           stopWhen: stepCountIs(5),
-          experimental_activeTools: [
-            "getWeather",
-            "createDocument",
-            "updateDocument",
-            "requestSuggestions",
-          ],
+          experimental_activeTools: ["searchDocuments", "getDocument"],
           experimental_transform: smoothStream({ chunking: "word" }),
           tools: {
-            getWeather,
-            createDocument: createDocument({ session, dataStream }),
-            updateDocument: updateDocument({ session, dataStream }),
-            requestSuggestions: requestSuggestions({
-              session,
-              dataStream,
-            }),
+            searchDocuments,
+            getDocument,
           },
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,
