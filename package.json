@@ -16,6 +16,7 @@
     "db:pull": "drizzle-kit pull",
     "db:check": "drizzle-kit check",
     "db:up": "drizzle-kit up",
+    "db:nuke": "npx tsx lib/db/nuke.ts && drizzle-kit push",
     "test": "export PLAYWRIGHT=True && pnpm exec playwright test"
   },
   "dependencies": {
@@ -45,6 +46,7 @@
     "@vercel/otel": "^1.12.0",
     "ai": "5.0.26",
     "bcrypt-ts": "^5.0.2",
+    "cheerio": "^1.1.2",
     "class-variance-authority": "^0.7.1",
     "classnames": "^2.5.1",
     "clsx": "^2.1.1",
@@ -109,7 +111,7 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "@types/react-syntax-highlighter": "^15.5.13",
-    "drizzle-kit": "^0.25.0",
+    "drizzle-kit": "^0.31.8",
     "postcss": "^8",
     "tailwindcss": "^4.1.13",
     "tsx": "^4.19.1",

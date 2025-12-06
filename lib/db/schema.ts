@@ -171,3 +171,23 @@ export const stream = pgTable(
 );
 
 export type Stream = InferSelectModel<typeof stream>;
+
+export const courtRuling = pgTable("CourtRuling", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  signature: varchar("signature", { length: 100 }).notNull(),
+  type: varchar("type", { length: 200 }).notNull(),
+  rulingDate: timestamp("rulingDate"),
+  status: varchar("status", { length: 100 }),
+  filingDate: timestamp("filingDate"),
+  court: varchar("court", { length: 200 }),
+  judges: json("judges").$type<string[]>().notNull().default([]),
+  symbolDescription: text("symbolDescription"),
+  appealedBody: varchar("appealedBody", { length: 200 }),
+  resultContent: text("resultContent"),
+  verdict: text("verdict"),
+  sourceUrl: varchar("sourceUrl", { length: 500 }),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+export type CourtRuling = InferSelectModel<typeof courtRuling>;
