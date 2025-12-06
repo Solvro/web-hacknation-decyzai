@@ -1,0 +1,166 @@
+import { generateText } from "ai";
+import { eq } from "drizzle-orm";
+import { Worker } from "pg-bosser";
+
+import { administrativeCase } from "@/features/cases/db";
+import { caseDocument } from "@/features/documents/db";
+import { chatModel } from "@/lib/ai/providers";
+import { db } from "@/lib/db/drizzle";
+
+import { type CaseSummaryJobData, caseSummaryQueue } from "./queue";
+
+const CASE_SUMMARY_PROMPT = `Jesteś asystentem prawnym specjalizującym się w sprawach administracyjnych.
+Na podstawie informacji o sprawie i powiązanych dokumentach wygeneruj kompleksowe streszczenie sprawy w języku polskim.
+
+Streszczenie powinno zawierać:
+1. Przedmiot sprawy i jej charakter
+2. Aktualny stan sprawy
+3. Kluczowe fakty wynikające z dokumentów
+4. Strony postępowania
+5. Ważne terminy i daty
+6. Potencjalne ryzyka lub kwestie wymagające uwagi
+
+Zachowaj profesjonalny ton i używaj terminologii prawniczej.
+Maksymalna długość streszczenia: 800 słów.`;
+
+const CASE_TYPE_LABELS: Record<string, string> = {
+  kategoryzacja_hotelu: "Kategoryzacja hotelu",
+  zakaz_dzialalnosci: "Zakaz prowadzenia działalności",
+  kwalifikacje_zawodowe: "Kwalifikacje zawodowe w turystyce",
+  program_wsparcia: "Realizacja programów wsparcia",
+  kontrola_podmiotu: "Kontrola podmiotów turystycznych",
+  inne: "Inne sprawy",
+};
+
+const CASE_STATUS_LABELS: Record<string, string> = {
+  nowa: "Nowo zarejestrowana",
+  w_toku: "W trakcie rozpatrywania",
+  oczekuje_na_dokumenty: "Oczekiwanie na dodatkowe dokumenty",
+  do_rozstrzygniecia: "Gotowa do wydania decyzji",
+  zakonczona: "Zakończona",
+  zawieszona: "Zawieszona",
+  umorzona: "Umorzona",
+};
+
+const CASE_PRIORITY_LABELS: Record<string, string> = {
+  niski: "Niski",
+  normalny: "Normalny",
+  wysoki: "Wysoki",
+  pilny: "Pilny",
+};
+
+/**
+ * Case Summary Worker
+ * Generates AI summary for cases based on case data and related documents
+ */
+export const caseSummaryWorker = new Worker<CaseSummaryJobData>(
+  caseSummaryQueue,
+  async (job) => {
+    const { caseId, trigger, documentId } = job.data;
+
+    console.log(
+      `[Case Summary Worker] Starting summary generation for case ${caseId} (trigger: ${trigger}${documentId ? `, document: ${documentId}` : ""})`
+    );
+
+    try {
+      // 1. Fetch the case
+      const [caseRecord] = await db
+        .select()
+        .from(administrativeCase)
+        .where(eq(administrativeCase.id, caseId));
+
+      if (!caseRecord) {
+        throw new Error(`Case ${caseId} not found`);
+      }
+
+      // 2. Fetch related documents with their summaries
+      const documents = await db
+        .select({
+          id: caseDocument.id,
+          title: caseDocument.title,
+          type: caseDocument.type,
+          status: caseDocument.status,
+          aiSummary: caseDocument.aiSummary,
+          documentDate: caseDocument.documentDate,
+          receivedAt: caseDocument.receivedAt,
+          createdAt: caseDocument.createdAt,
+        })
+        .from(caseDocument)
+        .where(eq(caseDocument.caseId, caseId))
+        .orderBy(caseDocument.createdAt);
+
+      // 3. Build case context
+      const caseContext = `
+DANE SPRAWY:
+- Sygnatura: ${caseRecord.caseNumber}
+- Tytuł: ${caseRecord.title}
+- Typ: ${CASE_TYPE_LABELS[caseRecord.type] || caseRecord.type}
+- Status: ${CASE_STATUS_LABELS[caseRecord.status] || caseRecord.status}
+- Priorytet: ${CASE_PRIORITY_LABELS[caseRecord.priority] || caseRecord.priority}
+- Data wpływu: ${caseRecord.receivedAt?.toLocaleDateString("pl-PL") || "Brak danych"}
+- Termin załatwienia: ${caseRecord.deadlineAt?.toLocaleDateString("pl-PL") || "Nie określono"}
+${caseRecord.description ? `- Opis: ${caseRecord.description}` : ""}
+      `.trim();
+
+      // 4. Build documents context
+      let documentsContext = "";
+      if (documents.length > 0) {
+        const documentsSummaries = documents
+          .map((doc, index) => {
+            const summary = doc.aiSummary || "Brak streszczenia";
+            return `
+${index + 1}. ${doc.title}
+   - Typ: ${doc.type}
+   - Status: ${doc.status}
+   - Data wpływu: ${doc.receivedAt?.toLocaleDateString("pl-PL") || doc.createdAt?.toLocaleDateString("pl-PL") || "Brak danych"}
+   - Streszczenie: ${summary}
+            `.trim();
+          })
+          .join("\n\n");
+
+        documentsContext = `
+DOKUMENTY W SPRAWIE (${documents.length}):
+${documentsSummaries}
+        `.trim();
+      } else {
+        documentsContext = "DOKUMENTY W SPRAWIE: Brak dokumentów";
+      }
+
+      // 5. Generate summary using Vercel AI SDK
+      console.log(
+        `[Case Summary Worker] Generating summary for case ${caseId} with ${documents.length} documents...`
+      );
+
+      const { text: summary } = await generateText({
+        model: chatModel,
+        system: CASE_SUMMARY_PROMPT,
+        prompt: `${caseContext}\n\n${documentsContext}`,
+      });
+
+      // 6. Update case with AI summary
+      await db
+        .update(administrativeCase)
+        .set({
+          aiSummary: summary,
+          aiSummaryUpdatedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(administrativeCase.id, caseId));
+
+      console.log(
+        `[Case Summary Worker] Successfully generated summary for case ${caseId}`
+      );
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
+      console.error(
+        `[Case Summary Worker] Failed to generate summary for case ${caseId}:`,
+        error
+      );
+
+      // Re-throw to let pg-boss handle retries
+      throw error;
+    }
+  }
+);
+

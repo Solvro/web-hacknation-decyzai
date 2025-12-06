@@ -4,6 +4,7 @@ import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 
 import { db } from "@/lib/db/drizzle";
 import { ChatSDKError } from "@/lib/errors";
+import { caseSummaryQueue } from "@/lib/queue/case-summary/queue";
 
 import {
   type AdministrativeCase,
@@ -103,6 +104,12 @@ export async function createCase(
         metadata: input.metadata,
       })
       .returning();
+
+    // Queue case summary generation
+    await caseSummaryQueue.send({
+      caseId: newCase.id,
+      trigger: "case_created",
+    });
 
     return newCase;
   } catch (error) {
@@ -266,7 +273,8 @@ export async function getCasesByUserId(
 
 export async function updateCase(
   id: string,
-  input: UpdateCaseInput
+  input: UpdateCaseInput,
+  options?: { skipSummaryGeneration?: boolean }
 ): Promise<AdministrativeCase> {
   try {
     const [updatedCase] = await db
@@ -283,6 +291,20 @@ export async function updateCase(
         "not_found:database",
         "Administrative case not found"
       );
+    }
+
+    // Queue case summary regeneration (unless updating AI fields or explicitly skipped)
+    const isAiUpdate =
+      input.aiSummary !== undefined ||
+      input.aiSummaryUpdatedAt !== undefined ||
+      input.aiRiskScore !== undefined ||
+      input.aiRiskAssessment !== undefined;
+
+    if (!isAiUpdate && !options?.skipSummaryGeneration) {
+      await caseSummaryQueue.send({
+        caseId: id,
+        trigger: "case_updated",
+      });
     }
 
     return updatedCase;
@@ -326,10 +348,14 @@ export function updateCaseAiSummary(
   id: string,
   aiSummary: string
 ): Promise<AdministrativeCase> {
-  return updateCase(id, {
-    aiSummary,
-    aiSummaryUpdatedAt: new Date(),
-  });
+  return updateCase(
+    id,
+    {
+      aiSummary,
+      aiSummaryUpdatedAt: new Date(),
+    },
+    { skipSummaryGeneration: true }
+  );
 }
 
 export function updateCaseAiRiskAssessment(
@@ -337,7 +363,7 @@ export function updateCaseAiRiskAssessment(
   aiRiskScore: number,
   aiRiskAssessment: string
 ): Promise<AdministrativeCase> {
-  return updateCase(id, { aiRiskScore, aiRiskAssessment });
+  return updateCase(id, { aiRiskScore, aiRiskAssessment }, { skipSummaryGeneration: true });
 }
 
 // ============================================

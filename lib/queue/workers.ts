@@ -2,6 +2,9 @@ import { courtRulingWorker } from "@/features/court-rulings/queue/worker";
 import { pdfWorker } from "@/features/documents/queue/worker";
 import { client } from "@/lib/db/drizzle";
 
+import { caseSummaryWorker } from "./case-summary/worker";
+import { documentSummaryWorker } from "./document-summary/worker";
+
 /**
  * Start all queue workers
  */
@@ -10,6 +13,8 @@ export async function startWorkers(): Promise<void> {
 
   await pdfWorker.work();
   await courtRulingWorker.work();
+  await documentSummaryWorker.work();
+  await caseSummaryWorker.work();
 
   console.log("[Queue] Workers started successfully. Waiting for jobs...");
 

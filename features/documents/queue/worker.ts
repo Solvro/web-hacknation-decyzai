@@ -6,6 +6,7 @@ import { chunkDocument } from "@/lib/chunk";
 import { db } from "@/lib/db/drizzle";
 import { embedTexts } from "@/lib/embed";
 import { extractPdfFromUrl } from "@/lib/pdf";
+import { documentSummaryQueue } from "../document-summary/queue";
 import { type PdfProcessingJobData, pdfProcessingQueue } from "./queue";
 
 /**
@@ -104,6 +105,15 @@ export const pdfWorker = new Worker<PdfProcessingJobData>(
         .where(eq(caseDocument.id, documentId));
 
       console.log(`[PDF Worker] Successfully processed document ${documentId}`);
+
+      // 8. Queue document summary generation
+      await documentSummaryQueue.send({
+        documentId,
+      });
+
+      console.log(
+        `[PDF Worker] Queued summary generation for document ${documentId}`
+      );
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error";
