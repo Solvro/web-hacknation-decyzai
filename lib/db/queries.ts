@@ -9,6 +9,7 @@ import {
   gt,
   gte,
   inArray,
+  isNull,
   lt,
   type SQL,
 } from "drizzle-orm";
@@ -80,11 +81,13 @@ export async function saveChat({
   userId,
   title,
   visibility,
+  caseId,
 }: {
   id: string;
   userId: string;
   title: string;
   visibility: VisibilityType;
+  caseId?: string;
 }) {
   try {
     return await db.insert(chat).values({
@@ -93,6 +96,7 @@ export async function saveChat({
       userId,
       title,
       visibility,
+      caseId,
     });
   } catch (_error) {
     throw new ChatSDKError("bad_request:database", "Failed to save chat");
@@ -169,8 +173,8 @@ export async function getChatsByUserId({
         .from(chat)
         .where(
           whereCondition
-            ? and(whereCondition, eq(chat.userId, id))
-            : eq(chat.userId, id)
+            ? and(whereCondition, eq(chat.userId, id), isNull(chat.caseId))
+            : and(eq(chat.userId, id), isNull(chat.caseId))
         )
         .orderBy(desc(chat.createdAt))
         .limit(extendedLimit);
@@ -493,6 +497,23 @@ export async function updateChatVisibilityById({
     throw new ChatSDKError(
       "bad_request:database",
       "Failed to update chat visibility by id"
+    );
+  }
+}
+
+export async function updateChatTitleById({
+  chatId,
+  title,
+}: {
+  chatId: string;
+  title: string;
+}) {
+  try {
+    return await db.update(chat).set({ title }).where(eq(chat.id, chatId));
+  } catch (_error) {
+    throw new ChatSDKError(
+      "bad_request:database",
+      "Failed to update chat title by id"
     );
   }
 }

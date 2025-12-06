@@ -69,9 +69,6 @@ export const administrativeCase = pgTable("AdministrativeCase", {
     .notNull()
     .references(() => user.id),
 
-  // Powiązanie z chatem AI (opcjonalne - może być oddzielny lub powiązany)
-  chatId: uuid("chatId").references(() => chat.id),
-
   // Terminy
   receivedAt: timestamp("receivedAt").notNull(), // Data wpływu
   deadlineAt: timestamp("deadlineAt"), // Termin załatwienia

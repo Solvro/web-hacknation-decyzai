@@ -30,6 +30,7 @@ export function Chat({
   isReadonly,
   autoResume,
   initialLastContext,
+  caseId,
 }: {
   id: string;
   initialMessages: ChatMessage[];
@@ -37,6 +38,7 @@ export function Chat({
   isReadonly: boolean;
   autoResume: boolean;
   initialLastContext?: AppUsage;
+  caseId?: string;
 }) {
   const router = useRouter();
 
@@ -84,6 +86,7 @@ export function Chat({
             id: request.id,
             message: request.messages.at(-1),
             selectedVisibilityType: visibilityType,
+            caseId,
             ...request.body,
           },
         };
@@ -97,6 +100,9 @@ export function Chat({
     },
     onFinish: () => {
       mutate(unstable_serialize(getChatHistoryPaginationKey));
+      if (caseId) {
+        mutate(`/api/cases/${caseId}/chats`);
+      }
     },
     onError: (error) => {
       if (error instanceof ChatSDKError) {

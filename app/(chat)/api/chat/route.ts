@@ -35,6 +35,7 @@ import {
   saveChat,
   saveMessages,
   updateChatLastContextById,
+  updateChatTitleById,
 } from "@/lib/db/queries";
 import type { DBMessage } from "@/lib/db/schema";
 import { ChatSDKError } from "@/lib/errors";
@@ -174,10 +175,12 @@ export async function POST(request: Request) {
       id,
       message,
       selectedVisibilityType,
+      caseId,
     }: {
       id: string;
       message: ChatMessage;
       selectedVisibilityType: VisibilityType;
+      caseId?: string;
     } = requestBody;
 
     const session = await auth();
@@ -206,6 +209,14 @@ export async function POST(request: Request) {
       }
       // Only fetch messages if chat already exists
       messagesFromDb = await getMessagesByChatId({ id });
+      
+      // If this is the first message and chat has default title, update it
+      if (messagesFromDb.length === 0 && chat.title === "Nowy czat") {
+        const title = await generateTitleFromUserMessage({
+          message,
+        });
+        await updateChatTitleById({ chatId: id, title });
+      }
     } else {
       const title = await generateTitleFromUserMessage({
         message,
@@ -216,6 +227,7 @@ export async function POST(request: Request) {
         userId: session.user.id,
         title,
         visibility: selectedVisibilityType,
+        caseId,
       });
       // New chat - no need to fetch messages, it's empty
     }
