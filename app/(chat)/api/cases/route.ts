@@ -34,7 +34,10 @@ export async function GET(request: Request) {
 
     const { limit, offset, ...filters } = parseResult.data;
 
-    const cases = await getCases(filters, { limit, offset });
+    const cases = await getCases(
+      { ...filters, createdById: session.user.id },
+      { limit, offset }
+    );
 
     return NextResponse.json({ cases, count: cases.length });
   } catch (error) {
