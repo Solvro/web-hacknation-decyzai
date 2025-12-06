@@ -204,8 +204,8 @@ const PurePreviewMessage = ({
                                     className="rounded border p-2 text-sm"
                                     key={
                                       result.type === "case_document"
-                                        ? `doc-${result.documentTitle}-${result.pageNumber}`
-                                        : `ruling-${result.signature}-${idx}`
+                                        ? `doc-${idx}-${result.documentTitle}-${result.pageNumber}`
+                                        : `ruling-${idx}-${result.signature}`
                                     }
                                   >
                                     {result.type === "case_document" ? (
@@ -265,11 +265,64 @@ const PurePreviewMessage = ({
                           part.output.document ? (
                             <div className="space-y-2">
                               <div className="font-medium">
-                                {part.output.document.title}
+                                📄 {part.output.document.title}
                               </div>
                               <div className="text-muted-foreground text-sm">
-                                {part.output.totalPages} page(s)
+                                {part.output.totalPages} strona(-y)
                               </div>
+                            </div>
+                          ) : null
+                        }
+                      />
+                    )}
+                  </ToolContent>
+                </Tool>
+              );
+            }
+
+            if (type === "tool-getCourtRuling") {
+              const { toolCallId, state } = part;
+
+              return (
+                <Tool defaultOpen={true} key={toolCallId}>
+                  <ToolHeader state={state} type="tool-getCourtRuling" />
+                  <ToolContent>
+                    {state === "input-available" && (
+                      <ToolInput input={part.input} />
+                    )}
+                    {state === "output-available" && (
+                      <ToolOutput
+                        errorText={
+                          part.output && "error" in part.output
+                            ? String(part.output.error)
+                            : undefined
+                        }
+                        output={
+                          part.output &&
+                          "ruling" in part.output &&
+                          part.output.ruling ? (
+                            <div className="space-y-2">
+                              <div className="font-medium">
+                                ⚖️ {part.output.ruling.signature}
+                              </div>
+                              {part.output.ruling.court && (
+                                <div className="text-muted-foreground text-sm">
+                                  {part.output.ruling.court}
+                                </div>
+                              )}
+                              {part.output.ruling.rulingDate && (
+                                <div className="text-muted-foreground text-sm">
+                                  Data:{" "}
+                                  {new Date(
+                                    part.output.ruling.rulingDate
+                                  ).toLocaleDateString("pl-PL")}
+                                </div>
+                              )}
+                              {part.output.ruling.verdict && (
+                                <div className="mt-2 line-clamp-5 text-sm">
+                                  {part.output.ruling.verdict}
+                                </div>
+                              )}
                             </div>
                           ) : null
                         }

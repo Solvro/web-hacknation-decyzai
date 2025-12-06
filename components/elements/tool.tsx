@@ -6,6 +6,9 @@ import {
   ChevronDownIcon,
   CircleIcon,
   ClockIcon,
+  FileSearchIcon,
+  FileTextIcon,
+  GavelIcon,
   WrenchIcon,
   XCircleIcon,
 } from "lucide-react";
@@ -32,6 +35,33 @@ export type ToolHeaderProps = {
   type: ToolUIPart["type"];
   state: ToolUIPart["state"];
   className?: string;
+};
+
+/**
+ * Get user-friendly tool name and icon
+ */
+const getToolInfo = (type: ToolUIPart["type"]) => {
+  const toolMap: Record<string, { name: string; icon: ReactNode }> = {
+    "tool-ragSearch": {
+      name: "Przeszukiwanie bazy wiedzy",
+      icon: <FileSearchIcon className="size-4 shrink-0 text-blue-500" />,
+    },
+    "tool-getDocument": {
+      name: "Pobieranie dokumentu",
+      icon: <FileTextIcon className="size-4 shrink-0 text-green-500" />,
+    },
+    "tool-getCourtRuling": {
+      name: "Pobieranie orzeczenia",
+      icon: <GavelIcon className="size-4 shrink-0 text-amber-500" />,
+    },
+  };
+
+  return (
+    toolMap[type] ?? {
+      name: type.replace("tool-", ""),
+      icon: <WrenchIcon className="size-4 shrink-0 text-muted-foreground" />,
+    }
+  );
 };
 
 const getStatusBadge = (status: ToolUIPart["state"]) => {
@@ -65,24 +95,28 @@ export const ToolHeader = ({
   type,
   state,
   ...props
-}: ToolHeaderProps) => (
-  <CollapsibleTrigger
-    className={cn(
-      "flex w-full min-w-0 items-center justify-between gap-2 p-3",
-      className
-    )}
-    {...props}
-  >
-    <div className="flex min-w-0 flex-1 items-center gap-2">
-      <WrenchIcon className="size-4 shrink-0 text-muted-foreground" />
-      <span className="truncate font-medium text-sm">{type}</span>
-    </div>
-    <div className="flex shrink-0 items-center gap-2">
-      {getStatusBadge(state)}
-      <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-    </div>
-  </CollapsibleTrigger>
-);
+}: ToolHeaderProps) => {
+  const toolInfo = getToolInfo(type);
+
+  return (
+    <CollapsibleTrigger
+      className={cn(
+        "flex w-full min-w-0 items-center justify-between gap-2 p-3",
+        className
+      )}
+      {...props}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        {toolInfo.icon}
+        <span className="truncate font-medium text-sm">{toolInfo.name}</span>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        {getStatusBadge(state)}
+        <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+      </div>
+    </CollapsibleTrigger>
+  );
+};
 
 export type ToolContentProps = ComponentProps<typeof CollapsibleContent>;
 
