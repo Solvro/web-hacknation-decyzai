@@ -22,6 +22,7 @@ interface CourtRuling {
   appealedBody: string;
   resultContent: string;
   verdict: string;
+  justification: string | null;
 }
 
 interface RulingListItem {
@@ -78,9 +79,29 @@ function parseRulingHtml(html: string): CourtRuling {
     }
   });
 
-  // Parse verdict/sentence
-  const verdictText = $(".info-list-value-uzasadnienie").text().trim();
-  data.verdict = verdictText.replace(WHITESPACE_REGEX, " ").trim();
+  // Parse verdict/sentence and justification from separate sections
+  let verdict = "";
+  let justification: string | null = null;
+
+  $(".info-list-label-uzasadnienie").each((_, element) => {
+    const $row = $(element);
+    const label = $row.find(".lista-label").text().trim();
+    const content = $row.find(".info-list-value-uzasadnienie").text().trim();
+
+    if (label === "Sentencja") {
+      verdict = content.replace(WHITESPACE_REGEX, " ").trim();
+    } else if (label === "Uzasadnienie") {
+      justification = content.replace(WHITESPACE_REGEX, " ").trim();
+    }
+  });
+
+  // Fallback: if no separate sections, try old method
+  if (!verdict) {
+    verdict = $(".info-list-value-uzasadnienie").first().text().trim().replace(WHITESPACE_REGEX, " ").trim();
+  }
+
+  data.verdict = verdict;
+  data.justification = justification;
 
   return data as CourtRuling;
 }
@@ -176,6 +197,7 @@ async function saveRulingsToDatabase(
     appealedBody: ruling.appealedBody || null,
     resultContent: ruling.resultContent || null,
     verdict: ruling.verdict || null,
+    justification: ruling.justification || null,
     sourceUrl: sourceUrls[index] || null,
   }));
 

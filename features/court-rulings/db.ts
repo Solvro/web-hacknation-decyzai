@@ -29,6 +29,7 @@ export const courtRuling = pgTable(
     appealedBody: varchar("appealedBody", { length: 200 }),
     resultContent: text("resultContent"),
     verdict: text("verdict"),
+    justification: text("justification"),
     sourceUrl: varchar("sourceUrl", { length: 500 }),
 
     // Embedding (combined signature + verdict, 1536 dimensions for text-embedding-3-small)
