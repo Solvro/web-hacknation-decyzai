@@ -7,7 +7,7 @@
     "build": "tsx lib/db/migrate && next build",
     "start": "next start",
     "worker": "RUN_MODE=worker tsx scripts/worker.ts",
-    "fetch-cbosa": "tsx scrips/fetch-cbosa.ts",
+    "fetch-cbosa": "tsx scrips/fetchCBOSA.ts",
     "lint": "npx ultracite@latest check",
     "format": "npx ultracite@latest fix",
     "db:generate": "drizzle-kit generate",
