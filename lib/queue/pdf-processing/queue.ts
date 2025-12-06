@@ -14,4 +14,3 @@ export const pdfProcessingQueue = new Queue<PdfProcessingJobData>({
     connectionString: env.POSTGRES_URL,
   },
 });
-

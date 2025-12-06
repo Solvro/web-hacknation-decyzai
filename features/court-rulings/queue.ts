@@ -14,4 +14,3 @@ export const courtRulingEmbeddingQueue = new Queue<CourtRulingEmbeddingJobData>(
     },
   }
 );
-

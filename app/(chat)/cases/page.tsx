@@ -4,10 +4,10 @@ import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import type { AdministrativeCase } from "@/features/cases/db";
 import { CaseFilters } from "@/features/cases/components/case-filters";
 import { CaseList } from "@/features/cases/components/case-list";
 import { EditCaseSheet } from "@/features/cases/components/edit-case-sheet";
+import type { AdministrativeCase } from "@/features/cases/db";
 import { useCases } from "@/features/cases/hooks/use-cases";
 
 export default function CasesPage() {

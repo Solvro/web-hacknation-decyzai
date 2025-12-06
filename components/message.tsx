@@ -182,18 +182,15 @@ const PurePreviewMessage = ({
                                 {part.output.message}
                               </p>
                               {part.output.results.map(
-                                (
-                                  result: {
-                                    documentTitle: string;
-                                    pageNumber: number;
-                                    content: string;
-                                    relevanceScore: number;
-                                  },
-                                  idx: number
-                                ) => (
+                                (result: {
+                                  documentTitle: string;
+                                  pageNumber: number;
+                                  content: string;
+                                  relevanceScore: number;
+                                }) => (
                                   <div
                                     className="rounded border p-2 text-sm"
-                                    key={idx}
+                                    key={`${result.documentTitle}-${result.pageNumber}`}
                                   >
                                     <div className="font-medium">
                                       {result.documentTitle} (p.

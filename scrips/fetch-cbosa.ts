@@ -2,8 +2,8 @@ import { load } from "cheerio";
 import { config } from "dotenv";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { courtRuling } from "../lib/db/schema";
-import { courtRulingEmbeddingQueue } from "../lib/queue/court-ruling-embedding/queue";
+import { courtRuling } from "../features/court-rulings/db";
+import { courtRulingEmbeddingQueue } from "../features/court-rulings/queue";
 
 // Load environment variables
 config({ path: ".env.local" });

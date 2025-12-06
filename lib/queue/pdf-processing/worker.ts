@@ -127,4 +127,3 @@ export const pdfWorker = new Worker<PdfProcessingJobData>(
     }
   }
 );
-

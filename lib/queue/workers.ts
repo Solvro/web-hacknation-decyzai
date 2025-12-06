@@ -1,5 +1,5 @@
+import { courtRulingWorker } from "@/features/court-rulings/worker";
 import { client } from "@/lib/db/drizzle";
-import { courtRulingWorker } from "./court-ruling-embedding/worker";
 import { pdfWorker } from "./pdf-processing/worker";
 
 /**
