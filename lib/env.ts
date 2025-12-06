@@ -1,5 +1,11 @@
 import { createEnv } from "@t3-oss/env-nextjs";
+import { config } from "dotenv";
 import { z } from "zod";
+
+// Load .env.local file when running as worker (Next.js loads it automatically)
+if (process.env.RUN_MODE === "worker") {
+  config({ path: ".env.local" });
+}
 
 export const env = createEnv({
   /**

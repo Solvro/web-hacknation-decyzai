@@ -141,5 +141,15 @@ export async function startWorkers(): Promise<void> {
 
   await pdfWorker.work();
 
-  console.log("[Queue] Workers started successfully");
+  console.log("[Queue] Workers started successfully. Waiting for jobs...");
+
+  // Handle graceful shutdown
+  const shutdown = async () => {
+    console.log("\n[Queue] Shutting down...");
+    await client.end();
+    process.exit(0);
+  };
+
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 }
