@@ -99,7 +99,7 @@ function convertFilePartsToText(messages: UIMessage[]): UIMessage[] {
 
     const fileNotice = {
       type: "text" as const,
-      text: `[User uploaded file(s): ${fileNames}. The files are still being processed.]`,
+      text: `[User uploaded file(s): ${fileNames}. WARNING: These files are still being processed and do NOT have a document ID yet. Do NOT attempt to use getDocument or searchDocuments tools for these files - they will fail. Please inform the user that the files are still being processed and ask them to wait a moment before trying again.]`,
     };
 
     return {

@@ -43,9 +43,16 @@ export type ChatMessage = UIMessage<
   ChatTools
 >;
 
+export type ProcessingStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "failed";
+
 export type Attachment = {
   name: string;
   url: string;
   contentType: string;
   documentId?: string;
+  processingStatus?: ProcessingStatus;
 };

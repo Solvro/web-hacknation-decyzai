@@ -15,8 +15,13 @@ export const getDocument = tool({
       .describe("The ID of the document to retrieve"),
   }),
   execute: async ({ documentId }) => {
+    console.log(
+      "[getDocument] Starting execution with documentId:",
+      documentId
+    );
     try {
       // Get document metadata
+      console.log("[getDocument] Fetching document metadata from database...");
       const [document] = await db
         .select({
           id: caseDocument.id,
@@ -32,6 +37,11 @@ export const getDocument = tool({
         .from(caseDocument)
         .where(eq(caseDocument.id, documentId));
 
+      console.log(
+        "[getDocument] Document query result:",
+        document ? "found" : "not found"
+      );
+
       if (!document) {
         return {
           error: `Document with ID "${documentId}" not found`,
@@ -39,6 +49,10 @@ export const getDocument = tool({
       }
 
       // Check if document is still being processed
+      console.log(
+        "[getDocument] Document processingStatus:",
+        document.processingStatus
+      );
       if (document.processingStatus === "pending") {
         return {
           error: "Document is still being processed. Please try again later.",
@@ -65,6 +79,7 @@ export const getDocument = tool({
       }
 
       // Get all chunks for this document, ordered by page and chunk index
+      console.log("[getDocument] Fetching document chunks...");
       const chunks = await db
         .select({
           pageNumber: documentChunk.pageNumber,
@@ -74,6 +89,8 @@ export const getDocument = tool({
         .from(documentChunk)
         .where(eq(documentChunk.documentId, documentId))
         .orderBy(asc(documentChunk.pageNumber), asc(documentChunk.chunkIndex));
+
+      console.log("[getDocument] Chunks retrieved:", chunks.length);
 
       if (chunks.length === 0) {
         return {
@@ -89,6 +106,7 @@ export const getDocument = tool({
       }
 
       // Group chunks by page
+      console.log("[getDocument] Grouping chunks by page...");
       const pageMap = new Map<number, string[]>();
       for (const chunk of chunks) {
         const pageChunks = pageMap.get(chunk.pageNumber) || [];
@@ -97,12 +115,21 @@ export const getDocument = tool({
       }
 
       // Combine chunks into pages
+      console.log(
+        "[getDocument] Combining chunks into pages, pageMap size:",
+        pageMap.size
+      );
       const pages = Array.from(pageMap.entries())
         .sort(([a], [b]) => a - b)
         .map(([pageNumber, pageChunks]) => ({
           pageNumber,
           content: pageChunks.join(" "),
         }));
+
+      console.log(
+        "[getDocument] Successfully processed document, total pages:",
+        pages.length
+      );
 
       return {
         document: {
@@ -119,7 +146,11 @@ export const getDocument = tool({
         totalPages: pages.length,
       };
     } catch (error) {
-      console.error("Get document failed:", error);
+      console.error("[getDocument] Failed with error:", error);
+      console.error(
+        "[getDocument] Error stack:",
+        error instanceof Error ? error.stack : "N/A"
+      );
       return {
         error: "Failed to retrieve document",
       };

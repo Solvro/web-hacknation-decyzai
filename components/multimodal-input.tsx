@@ -10,13 +10,13 @@ import {
   type SetStateAction,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import { toast } from "sonner";
 import { useLocalStorage, useWindowSize } from "usehooks-ts";
-import type { Attachment, ChatMessage } from "@/lib/types";
+import { useAttachmentsProcessingStatus } from "@/features/documents/hooks/use-attachments-processing-status";
+import type { Attachment, ChatMessage, ProcessingStatus } from "@/lib/types";
 import type { AppUsage } from "@/lib/usage";
 import { cn } from "@/lib/utils";
 import { Context } from "./elements/context";
@@ -163,13 +163,15 @@ function PureMultimodalInput({
 
       if (response.ok) {
         const data = await response.json();
-        const { url, pathname, contentType, documentId } = data;
+        const { url, pathname, contentType, documentId, processingStatus } =
+          data;
 
         return {
           url,
           name: pathname,
           contentType,
           documentId,
+          processingStatus: processingStatus as ProcessingStatus,
         };
       }
       const { error } = await response.json();
@@ -179,12 +181,35 @@ function PureMultimodalInput({
     }
   }, []);
 
-  const contextProps = useMemo(
-    () => ({
-      usage,
-    }),
-    [usage]
+  // Handle status changes from polling
+  const handleStatusChange = useCallback(
+    (documentId: string, newStatus: ProcessingStatus) => {
+      setAttachments((current) =>
+        current.map((a) => {
+          if (a.documentId === documentId) {
+            if (newStatus === "failed") {
+              toast.error(`Failed to process file: ${a.name}`);
+            } else if (newStatus === "completed") {
+              toast.success(`File processed: ${a.name}`);
+            }
+            return { ...a, processingStatus: newStatus };
+          }
+          return a;
+        })
+      );
+    },
+    [setAttachments]
   );
+
+  // Use React Query for polling document processing status
+  const { hasProcessingAttachments } = useAttachmentsProcessingStatus(
+    attachments,
+    handleStatusChange
+  );
+
+  const contextProps = {
+    usage,
+  };
 
   const handleFileChange = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
@@ -319,7 +344,11 @@ function PureMultimodalInput({
             <PromptInputSubmit
               className="size-8 rounded-full bg-primary text-primary-foreground transition-colors duration-200 hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground"
               data-testid="send-button"
-              disabled={!input.trim() || uploadQueue.length > 0}
+              disabled={
+                !input.trim() ||
+                uploadQueue.length > 0 ||
+                hasProcessingAttachments
+              }
               status={status}
             >
               <ArrowUpIcon size={14} />
