@@ -3,7 +3,7 @@ import { config } from "dotenv";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { courtRuling } from "../lib/db/schema";
-import { courtRulingEmbeddingQueue } from "../lib/queue/boss";
+import { courtRulingEmbeddingQueue } from "../lib/queue/court-ruling-embedding/queue";
 
 // Load environment variables
 config({ path: ".env.local" });

@@ -8,7 +8,7 @@ import { administrativeCase } from "@/features/cases/db";
 import { caseDocument } from "@/features/documents/db";
 import { db } from "@/lib/db/drizzle";
 import { env } from "@/lib/env";
-import { pdfProcessingQueue } from "@/lib/queue/boss";
+import { pdfProcessingQueue } from "@/lib/queue/pdf-processing/queue";
 
 const s3Client = new S3Client({
   endpoint: env.S3_ENDPOINT,
