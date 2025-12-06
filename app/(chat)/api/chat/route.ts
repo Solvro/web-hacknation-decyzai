@@ -22,7 +22,6 @@ import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
 import { createCreateDecisionTool } from "@/lib/ai/tools/create-decision";
-import { createFinalizeDecisionTool } from "@/lib/ai/tools/finalize-decision";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
@@ -270,7 +269,6 @@ export async function POST(request: Request) {
           dataStream,
           session.user.id
         );
-        const finalizeDecision = createFinalizeDecisionTool(id);
 
         const result = streamText({
           model: chatModel,
@@ -282,7 +280,6 @@ export async function POST(request: Request) {
             "getDocument",
             "getCourtRuling",
             "createDecision",
-            "finalizeDecision",
           ],
           experimental_transform: smoothStream({ chunking: "word" }),
           tools: {
@@ -290,7 +287,6 @@ export async function POST(request: Request) {
             getDocument,
             getCourtRuling,
             createDecision,
-            finalizeDecision,
           },
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,

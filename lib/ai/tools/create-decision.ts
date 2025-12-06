@@ -1,9 +1,77 @@
 import { tool, type UIMessageStreamWriter } from "ai";
+import { z } from "zod";
 import type { ArtifactKind } from "@/components/artifact";
 import { saveDocument } from "@/lib/db/queries";
 import type { ChatMessage } from "@/lib/types";
 import { generateUUID } from "@/lib/utils";
-import { type DecisionInput, DecisionSchema } from "./finalize-decision";
+
+// Schemat danych decyzji administracyjnej
+export const DecisionSchema = z.object({
+  znak: z.string().describe("Znak sprawy, np. DTT.123.456.2025"),
+  dataDecyzji: z.string().describe("Data decyzji, np. 2025-12-06"),
+  ministerImieNazwisko: z.string().describe("Imię i nazwisko Ministra"),
+  ministerStanowisko: z
+    .string()
+    .default("Minister Sportu i Turystyki")
+    .describe("Nazwa organu wydającego decyzję."),
+  strona: z
+    .string()
+    .describe("Oznaczenie strony, np. nazwa organizatora turystyki."),
+  organPierwszejInstancji: z
+    .string()
+    .describe(
+      "Organ, którego decyzję uchyla się, np. 'Marszałka Województwa Mazowieckiego'."
+    ),
+  dataDecyzjiPierwszejInstancji: z
+    .string()
+    .describe("Data decyzji organu I instancji."),
+  znakDecyzjiPierwszejInstancji: z
+    .string()
+    .describe("Znak decyzji organu I instancji."),
+  opisSprawyKrotki: z
+    .string()
+    .describe("Jednozdaniowy opis sprawy (w tytule wstępu do sentencji)."),
+  podstawaPrawna: z
+    .string()
+    .describe("Podstawa prawna, np. 'art. 138 § 1 pkt 2 Kpa ...'."),
+  sentencja: z
+    .string()
+    .describe(
+      "Treść sentencji, np. 'uchyla się w całości decyzję ... i przekazuje sprawę do ponownego rozpatrzenia'."
+    ),
+  stanFaktyczny: z.string().describe("Opis stanu faktycznego – dłuższy tekst."),
+  dataOdwolania: z.string().describe("Data wniesienia odwołania przez stronę."),
+  terminowoscOdwolania: z
+    .string()
+    .default("Odwołanie zostało wniesione w ustawowym terminie.")
+    .describe("Zdanie o terminowości odwołania."),
+  zadaniaStronyWOdwolaniu: z
+    .string()
+    .describe("Czego strona żądała w odwołaniu – wnioski, zarzuty."),
+  uzasadnieniePrawne: z
+    .string()
+    .describe(
+      "Właściwe uzasadnienie – rozważania prawne i ocena materiału dowodowego."
+    ),
+  pouczenie: z
+    .string()
+    .describe(
+      "Pouczenie o środkach zaskarżenia, np. skarga do WSA, termin, tryb."
+    ),
+  podpisImieNazwisko: z
+    .string()
+    .describe("Osoba podpisująca decyzję, np. 'Jan Kowalski'."),
+  podpisStanowisko: z
+    .string()
+    .describe(
+      "Stanowisko osoby podpisującej, np. 'Dyrektor Departamentu Turystyki'."
+    ),
+});
+
+/**
+ * Input type for decision generation
+ */
+export type DecisionInput = z.infer<typeof DecisionSchema>;
 
 /**
  * Formats decision data into a readable text preview for the artifact
@@ -45,7 +113,8 @@ ${input.podpisStanowisko}`;
 
 /**
  * Factory function to create the createDecision tool with dataStream context
- * This tool creates a decision artifact that displays in the right panel
+ * This tool creates a decision artifact that displays in the right panel.
+ * It can be called multiple times to update the decision based on user feedback.
  */
 export function createCreateDecisionTool(
   dataStream: UIMessageStreamWriter<ChatMessage>,
@@ -53,7 +122,7 @@ export function createCreateDecisionTool(
 ) {
   return tool({
     description:
-      "Tworzy projekt decyzji administracyjnej i wyświetla go jako dokument DOCX w panelu po prawej stronie. ZAWSZE używaj tego narzędzia zamiast wypisywania treści decyzji jako tekstu. Decyzja wyświetli się w formacie dokumentu DOCX. Po zatwierdzeniu projektu przez użytkownika, użyj narzędzia finalizeDecision, aby zapisać i umożliwić pobranie.",
+      "Tworzy lub aktualizuje projekt decyzji administracyjnej i wyświetla go jako dokument w panelu po prawej stronie. ZAWSZE używaj tego narzędzia zamiast wypisywania treści decyzji jako tekstu. Możesz wywoływać to narzędzie wielokrotnie, aby wprowadzać poprawki użytkownika. Po każdej aktualizacji pytaj użytkownika czy chce coś jeszcze zmienić, czy może finalizować decyzję przyciskiem w panelu.",
     inputSchema: DecisionSchema,
     execute: async (input: DecisionInput) => {
       const documentId = generateUUID();
@@ -76,7 +145,7 @@ export function createCreateDecisionTool(
 
       dataStream.write({ type: "data-finish", data: null });
 
-      // Save to database
+      // Save to database (each call creates a new version)
       await saveDocument({
         id: documentId,
         title,
@@ -89,7 +158,7 @@ export function createCreateDecisionTool(
         type: "decision" as const,
         documentId,
         title,
-        message: `Utworzono projekt decyzji "${title}". Dokument jest widoczny w panelu po prawej stronie.`,
+        message: `Utworzono projekt decyzji "${title}". Dokument jest widoczny w panelu po prawej stronie. Możesz poprosić o zmiany lub kliknąć przycisk "Finalizuj" w panelu, aby pobrać dokument DOCX.`,
       };
     },
   });

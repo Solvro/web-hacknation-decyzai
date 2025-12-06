@@ -1,6 +1,18 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
 import { Artifact } from "@/components/create-artifact";
 import { DocumentSkeleton } from "@/components/document-skeleton";
-import { FileIcon } from "@/components/icons";
+import {
+  ChevronDownIcon,
+  DownloadIcon,
+  FileIcon,
+  LoaderIcon,
+} from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { useArtifact } from "@/hooks/use-artifact";
+import { finalizeDecisionAction } from "./actions";
 
 type DecisionArtifactMetadata = Record<string, never>;
 
@@ -186,6 +198,132 @@ function DecisionDocumentView({ content }: { content: string }) {
   );
 }
 
+/**
+ * Version navigation component for viewing historical previews
+ */
+export function VersionNavigation({
+  currentVersionIndex,
+  totalVersions,
+  onVersionChange,
+  isCurrentVersion,
+}: {
+  currentVersionIndex: number;
+  totalVersions: number;
+  onVersionChange: (type: "next" | "prev" | "latest") => void;
+  isCurrentVersion: boolean;
+}) {
+  if (totalVersions <= 1) {
+    return null;
+  }
+
+  return (
+    <div className="flex items-center gap-2 rounded-lg border bg-background p-1">
+      <Button
+        disabled={currentVersionIndex <= 0}
+        onClick={() => onVersionChange("prev")}
+        size="sm"
+        variant="ghost"
+      >
+        <ChevronDownIcon size={14} />
+        <span className="sr-only">Poprzednia wersja</span>
+      </Button>
+      <span className="min-w-[60px] text-center text-muted-foreground text-xs">
+        {currentVersionIndex + 1} / {totalVersions}
+      </span>
+      <Button
+        disabled={isCurrentVersion}
+        onClick={() => onVersionChange("next")}
+        size="sm"
+        variant="ghost"
+      >
+        <ChevronDownIcon size={14} />
+        <span className="sr-only">Następna wersja</span>
+      </Button>
+      {!isCurrentVersion && (
+        <Button
+          className="text-xs"
+          onClick={() => onVersionChange("latest")}
+          size="sm"
+          variant="outline"
+        >
+          Najnowsza
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Finalize button component that triggers the server action
+ */
+export function FinalizeButton({ documentId }: { documentId: string }) {
+  const [isLoading, setIsLoading] = useState(false);
+  const { setArtifact } = useArtifact();
+
+  const handleFinalize = async () => {
+    setIsLoading(true);
+    try {
+      const result = await finalizeDecisionAction(documentId);
+
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+
+      // Download the DOCX file
+      const byteCharacters = atob(result.base64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = result.fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      toast.success("Decyzja została pobrana!");
+
+      // Close the artifact view
+      setArtifact((prev) => ({
+        ...prev,
+        isVisible: false,
+      }));
+    } catch (error) {
+      console.error("Failed to finalize decision:", error);
+      toast.error("Nie udało się wygenerować dokumentu");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Button
+      className="gap-2"
+      disabled={isLoading}
+      onClick={handleFinalize}
+      variant="default"
+    >
+      {isLoading ? (
+        <div className="animate-spin">
+          <LoaderIcon size={14} />
+        </div>
+      ) : (
+        <DownloadIcon size={14} />
+      )}
+      Finalizuj i pobierz
+    </Button>
+  );
+}
+
 export const decisionArtifact = new Artifact<
   "decision",
   DecisionArtifactMetadata
@@ -212,19 +350,72 @@ export const decisionArtifact = new Artifact<
       });
     }
   },
-  content: ({ content, isLoading }) => {
+  content: ({
+    content,
+    isLoading,
+    currentVersionIndex,
+    isCurrentVersion,
+    getDocumentContentById,
+  }) => {
+    // Get content based on version
+    const displayContent = isCurrentVersion
+      ? content
+      : getDocumentContentById(currentVersionIndex);
+
     if (isLoading) {
       return <DocumentSkeleton artifactKind="decision" />;
     }
 
     return (
       <div className="flex min-h-full w-full flex-col bg-zinc-100 p-4 md:p-8 dark:bg-zinc-800">
-        <DecisionDocumentView content={content} />
+        <DecisionDocumentView content={displayContent} />
       </div>
     );
   },
-  // No actions - readonly artifact
-  actions: [],
-  // No toolbar - readonly artifact
+  actions: [
+    {
+      icon: <DownloadIcon size={16} />,
+      label: "Finalizuj",
+      description: "Finalizuj decyzję i pobierz jako DOCX",
+      onClick: async (context) => {
+        const { documentId } = context;
+
+        try {
+          const result = await finalizeDecisionAction(documentId);
+
+          if (!result.success) {
+            toast.error(result.error);
+            return;
+          }
+
+          // Download the DOCX file
+          const byteCharacters = atob(result.base64);
+          const byteNumbers = new Array(byteCharacters.length);
+          for (let i = 0; i < byteCharacters.length; i++) {
+            byteNumbers[i] = byteCharacters.charCodeAt(i);
+          }
+          const byteArray = new Uint8Array(byteNumbers);
+          const blob = new Blob([byteArray], {
+            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          });
+
+          const url = URL.createObjectURL(blob);
+          const a = globalThis.document.createElement("a");
+          a.href = url;
+          a.download = result.fileName;
+          globalThis.document.body.appendChild(a);
+          a.click();
+          globalThis.document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+
+          toast.success("Decyzja została pobrana!");
+        } catch (error) {
+          console.error("Failed to finalize decision:", error);
+          toast.error("Nie udało się wygenerować dokumentu");
+        }
+      },
+      isDisabled: (context) => !context.isCurrentVersion,
+    },
+  ],
   toolbar: [],
 });

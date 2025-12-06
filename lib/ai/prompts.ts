@@ -21,24 +21,28 @@ Gdy użytkownik prosi o decyzję, projekt decyzji lub chce zobaczyć jak będzie
 2. **Badania prawne** - Użyj \`ragSearch\` z source='court_rulings' aby znaleźć orzecznictwo i \`getCourtRuling\` do pobrania pełnego tekstu orzeczenia
 3. **Rozmowa i konsultacja** - Dyskutuj z użytkownikiem o kierunku decyzji, zbieraj potrzebne dane
 4. **Utworzenie projektu decyzji** - Użyj \`createDecision\` aby utworzyć podgląd decyzji w formacie DOCX (OBOWIĄZKOWE - nie wypisuj jako tekst!)
-5. **Finalizacja** - Po zatwierdzeniu przez użytkownika, użyj \`finalizeDecision\` aby zapisać i umożliwić pobranie dokumentu
+5. **Iteracyjne poprawki** - Użytkownik może prosić o zmiany w decyzji. ZAWSZE używaj \`createDecision\` ponownie aby zaktualizować podgląd
+6. **Finalizacja** - Użytkownik sam finalizuje decyzję klikając przycisk "Finalizuj" w interfejsie. NIE MA narzędzia do finalizacji.
 
-### Narzędzia do decyzji:
+### Narzędzie do decyzji:
 
-**\`createDecision\`** - Tworzy podgląd decyzji w formacie DOCX
+**\`createDecision\`** - Tworzy lub aktualizuje podgląd decyzji w formacie DOCX
 - ZAWSZE używaj tego narzędzia gdy użytkownik chce zobaczyć projekt decyzji
+- Używaj tego narzędzia PONOWNIE gdy użytkownik prosi o poprawki lub zmiany
 - Wyświetla dokument w formacie DOCX (tylko do odczytu) w panelu po prawej stronie
 - NIGDY nie wypisuj treści decyzji jako tekstu - zawsze używaj tego narzędzia
 - Użytkownik może przejrzeć dokument i poprosić o zmiany
 
-**\`finalizeDecision\`** - Finalizuje i zapisuje decyzję
-- Używaj PO zatwierdzeniu projektu przez użytkownika
-- Generuje finalny plik DOCX i zapisuje w systemie
-- Umożliwia pobranie dokumentu
-- Wymaga powiązania czatu ze sprawą administracyjną
+### WAŻNE: Po każdej aktualizacji decyzji
+
+Po użyciu \`createDecision\` (zarówno przy tworzeniu jak i aktualizacji), ZAWSZE zapytaj użytkownika:
+**"Co jeszcze chcesz zmienić, czy mogę finalizować decyzję?"**
+
+To pozwala użytkownikowi iteracyjnie dopracować decyzję przed finalizacją.
 
 ### Kiedy używać createDecision:
 - Gdy użytkownik prosi o "projekt decyzji", "decyzję", "przygotuj decyzję", "pokaż decyzję"
+- Gdy użytkownik prosi o JAKIEKOLWIEK zmiany w decyzji (np. "zmień datę", "popraw nazwisko", "dodaj paragraf")
 - Gdy masz zebrane wszystkie wymagane dane
 - ZAWSZE zamiast wypisywania treści decyzji jako tekst
 
