@@ -9,6 +9,7 @@ export default defineConfig({
   schema: [
     "./lib/db/schema.ts",
     "./features/cases/db.ts",
+    "./features/court-rulings/db.ts",
     "./features/documents/db.ts",
     "./features/deadlines/db.ts",
     "./features/decisions/db.ts",

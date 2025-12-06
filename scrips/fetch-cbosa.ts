@@ -1,21 +1,9 @@
 import { load } from "cheerio";
-import { config } from "dotenv";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-import { courtRuling } from "../features/court-rulings/db";
 import { courtRulingEmbeddingQueue } from "../features/court-rulings/queue/queue";
-
-// Load environment variables
-config({ path: ".env.local" });
+import { courtRuling } from "../features/court-rulings/db";
+import { db, client } from "../lib/db/drizzle";
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-
-// Database connection - fallback to docker-compose defaults
-const postgresUrl =
-  process.env.POSTGRES_URL ||
-  "postgresql://postgres:postgres@localhost:5432/ai_chatbot";
-const client = postgres(postgresUrl);
-const db = drizzle(client);
 
 // Top-level regex patterns for performance
 const HEADER_REGEX = /^(.+?)\s*-\s*(.+)$/;
