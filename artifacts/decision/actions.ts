@@ -185,9 +185,9 @@ async function generateDecisionDocx(content: string): Promise<{
   });
 
   const FONT_FAMILY = "Times New Roman";
-  const FONT_SIZE_NORMAL = 24;
-  const FONT_SIZE_TITLE = 28;
-  const FONT_SIZE_HEADER = 22;
+  const FONT_SIZE_NORMAL = 22;
+  const FONT_SIZE_TITLE = 26;
+  const FONT_SIZE_HEADER = 20;
   const LINE_SPACING = 276;
 
   const createParagraph = (

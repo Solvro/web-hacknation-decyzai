@@ -56,6 +56,7 @@ const CASE_ANALYSIS_PROMPT = `Jesteś asystentem prawnym analizującym sprawy ad
 Na podstawie streszczenia sprawy i dokumentów, przeanalizuj sprawę i zasugeruj:
 1. Czy status sprawy powinien zostać zmieniony
 2. Jaki powinien być termin załatwienia sprawy (deadline)
+3. Oceń ryzyko sprawy w skali 0-100 (gdzie 0 = brak ryzyka, 100 = bardzo wysokie ryzyko)
 
 ## Wszystkie statusy w systemie:
 - "nowa" - Nowo zarejestrowana sprawa
@@ -80,6 +81,31 @@ Na podstawie streszczenia sprawy i dokumentów, przeanalizuj sprawę i zasugeruj
 - Dla spraw złożonych może być dłuższy (do 60 dni)
 - Uwzględnij aktualną datę i datę wpływu sprawy
 - Jeśli deadline już minął, zasugeruj nowy realistyczny termin
+
+## Zasady oceny ryzyka (0-100):
+Oceń ryzyko na podstawie następujących czynników:
+
+**Ryzyko wysokie (70-100):**
+- Sprawa dotyczy zakazu prowadzenia działalności lub cofnięcia uprawnień
+- Strona jest reprezentowana przez pełnomocnika profesjonalnego
+- Istnieją rozbieżności w orzecznictwie sądowym
+- Sprawa ma precedensowy charakter
+- Duże znaczenie finansowe dla strony
+- Ryzyko skargi do WSA/NSA
+- Brak kompletnej dokumentacji przy zbliżającym się terminie
+- Przekroczony termin załatwienia sprawy
+
+**Ryzyko średnie (40-69):**
+- Standardowa sprawa odwoławcza
+- Wymaga interpretacji przepisów
+- Częściowo niekompletna dokumentacja
+- Średnie znaczenie dla strony
+
+**Ryzyko niskie (0-39):**
+- Sprawa rutynowa z jasnym stanem faktycznym
+- Kompletna dokumentacja
+- Jednoznaczna podstawa prawna
+- Brak kontrowersji
 
 Przeanalizuj sprawę i podaj rekomendacje.`;
 
@@ -122,6 +148,18 @@ const caseAnalysisSchema = z.object({
     .string()
     .optional()
     .describe("Uzasadnienie zmiany deadline"),
+  riskScore: z
+    .number()
+    .min(0)
+    .max(100)
+    .describe(
+      "Ocena ryzyka sprawy w skali 0-100 (0=brak ryzyka, 100=bardzo wysokie)"
+    ),
+  riskAssessment: z
+    .string()
+    .describe(
+      "Krótkie uzasadnienie oceny ryzyka (max 2-3 zdania) ze wskazaniem głównych czynników ryzyka"
+    ),
 });
 
 /**
@@ -262,7 +300,7 @@ ${documentsContext}
         prompt: analysisContext,
       });
 
-      // 10. Apply status and deadline changes
+      // 10. Apply status, deadline, and risk changes
       const updates: Record<string, unknown> = {};
 
       if (
@@ -286,6 +324,21 @@ ${documentsContext}
         }
       }
 
+      // Always update risk score and assessment
+      if (analysis.riskScore !== undefined) {
+        updates.aiRiskScore = analysis.riskScore;
+        updates.aiRiskAssessment = analysis.riskAssessment;
+        const riskLevel =
+          analysis.riskScore >= 70
+            ? "WYSOKIE"
+            : analysis.riskScore >= 40
+              ? "ŚREDNIE"
+              : "NISKIE";
+        console.log(
+          `[Case Summary Worker] Setting risk score to ${analysis.riskScore}/100 (${riskLevel}). Assessment: ${analysis.riskAssessment}`
+        );
+      }
+
       if (Object.keys(updates).length > 0) {
         updates.updatedAt = new Date();
         await db
@@ -298,7 +351,7 @@ ${documentsContext}
         );
       } else {
         console.log(
-          `[Case Summary Worker] No status or deadline changes needed for case ${caseId}`
+          `[Case Summary Worker] No status, deadline, or risk changes needed for case ${caseId}`
         );
       }
     } catch (error) {
