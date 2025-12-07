@@ -53,6 +53,18 @@ export function DeadlineCard({
           </p>
         </div>
         <div className="flex items-center gap-1">
+          <Button
+            className="relative z-20 h-7 w-7 opacity-0 transition-opacity group-hover:opacity-100"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onEdit(caseItem);
+            }}
+            size="icon"
+            variant="ghost"
+          >
+            <PencilIcon className="h-3.5 w-3.5" />
+          </Button>
           <Badge
             className={cn(
               "shrink-0 text-xs",
