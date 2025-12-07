@@ -1,12 +1,11 @@
 "use client";
 
 import { memo } from "react";
-import { CaseDocumentsSheet } from "@/features/documents/components/case-documents-sheet";
 
 function PureChatHeader({
   chatId: _chatId,
   isReadonly: _isReadonly,
-  caseId,
+  caseId: _caseId,
 }: {
   chatId: string;
   isReadonly: boolean;
@@ -14,11 +13,11 @@ function PureChatHeader({
 }) {
   return (
     <header className="sticky top-0 flex items-center gap-2 bg-background px-2 py-1.5 md:px-2">
-      {caseId && (
+      {/* {_caseId && (
         <div className="ml-auto">
-          <CaseDocumentsSheet caseId={caseId} />
+          <CaseDocumentsSheet caseId={_caseId} />
         </div>
-      )}
+      )} */}
     </header>
   );
 }

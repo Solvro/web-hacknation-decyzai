@@ -36,12 +36,12 @@ export function PureMessageActions({
 
   const handleCopy = async () => {
     if (!textFromParts) {
-      toast.error("There's no text to copy!");
+      toast.error("Brak tekstu do skopiowania!");
       return;
     }
 
     await copyToClipboard(textFromParts);
-    toast.success("Copied to clipboard!");
+    toast.success("Skopiowano do schowka!");
   };
 
   // User messages get edit (on hover) and copy actions
@@ -54,12 +54,12 @@ export function PureMessageActions({
               className="-left-10 absolute top-0 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/message:opacity-100"
               data-testid="message-edit-button"
               onClick={() => setMode("edit")}
-              tooltip="Edit"
+              tooltip="Edytuj"
             >
               <PencilEditIcon />
             </Action>
           )}
-          <Action onClick={handleCopy} tooltip="Copy">
+          <Action onClick={handleCopy} tooltip="Kopiuj">
             <CopyIcon />
           </Action>
         </div>
@@ -69,7 +69,7 @@ export function PureMessageActions({
 
   return (
     <Actions className="-ml-0.5">
-      <Action onClick={handleCopy} tooltip="Copy">
+      <Action onClick={handleCopy} tooltip="Kopiuj">
         <CopyIcon />
       </Action>
 
@@ -87,7 +87,7 @@ export function PureMessageActions({
           });
 
           toast.promise(upvote, {
-            loading: "Upvoting Response...",
+            loading: "Ocenianie odpowiedzi...",
             success: () => {
               mutate<Vote[]>(
                 `/api/vote?chatId=${chatId}`,
@@ -112,12 +112,12 @@ export function PureMessageActions({
                 { revalidate: false }
               );
 
-              return "Upvoted Response!";
+              return "Oceniono odpowiedź!";
             },
-            error: "Failed to upvote response.",
+            error: "Nie udało się ocenić odpowiedzi.",
           });
         }}
-        tooltip="Upvote Response"
+        tooltip="Dobra odpowiedź"
       >
         <ThumbUpIcon />
       </Action>
@@ -136,7 +136,7 @@ export function PureMessageActions({
           });
 
           toast.promise(downvote, {
-            loading: "Downvoting Response...",
+            loading: "Ocenianie odpowiedzi...",
             success: () => {
               mutate<Vote[]>(
                 `/api/vote?chatId=${chatId}`,
@@ -161,12 +161,12 @@ export function PureMessageActions({
                 { revalidate: false }
               );
 
-              return "Downvoted Response!";
+              return "Oceniono odpowiedź!";
             },
-            error: "Failed to downvote response.",
+            error: "Nie udało się ocenić odpowiedzi.",
           });
         }}
-        tooltip="Downvote Response"
+        tooltip="Zła odpowiedź"
       >
         <ThumbDownIcon />
       </Action>

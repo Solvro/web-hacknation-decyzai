@@ -128,9 +128,9 @@ export const ReasoningTrigger = memo(
           <>
             <BrainIcon className="size-4" />
             {isStreaming || duration === 0 ? (
-              <p>Thinking...</p>
+              <p>Myślę...</p>
             ) : (
-              <p>Thought for {duration}s</p>
+              <p>Myślałem przez {duration}s</p>
             )}
             <ChevronDownIcon
               className={cn(

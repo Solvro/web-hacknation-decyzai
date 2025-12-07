@@ -224,7 +224,7 @@ function PureMultimodalInput({
       const pdfFiles = files.filter((file) => file.type === "application/pdf");
 
       if (pdfFiles.length !== files.length) {
-        toast.error("Only PDF files are allowed");
+        toast.error("Dozwolone są tylko pliki PDF");
       }
 
       if (pdfFiles.length === 0) {
@@ -312,7 +312,7 @@ function PureMultimodalInput({
       const pdfFiles = files.filter((file) => file.type === "application/pdf");
 
       if (pdfFiles.length !== files.length) {
-        toast.error("Only PDF files are allowed");
+        toast.error("Dozwolone są tylko pliki PDF");
       }
 
       if (pdfFiles.length === 0) {
@@ -406,7 +406,7 @@ function PureMultimodalInput({
         onSubmit={(event) => {
           event.preventDefault();
           if (status !== "ready") {
-            toast.error("Please wait for the model to finish its response!");
+            toast.error("Poczekaj, aż model zakończy generowanie odpowiedzi!");
           } else {
             submitForm();
           }
@@ -421,7 +421,7 @@ function PureMultimodalInput({
             maxHeight={200}
             minHeight={44}
             onChange={handleInput}
-            placeholder="Send a message..."
+            placeholder="Wyślij wiadomość..."
             ref={textareaRef}
             rows={1}
             value={input}

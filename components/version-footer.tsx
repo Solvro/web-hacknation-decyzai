@@ -43,9 +43,9 @@ export const VersionFooter = ({
       transition={{ type: "spring", stiffness: 140, damping: 20 }}
     >
       <div>
-        <div>You are viewing a previous version</div>
+        <div>Przeglądasz poprzednią wersję</div>
         <div className="text-muted-foreground text-sm">
-          Restore this version to make edits
+          Przywróć tę wersję, aby wprowadzić zmiany
         </div>
       </div>
 
@@ -86,7 +86,7 @@ export const VersionFooter = ({
             );
           }}
         >
-          <div>Restore this version</div>
+          <div>Przywróć tę wersję</div>
           {isMutating && (
             <div className="animate-spin">
               <LoaderIcon />
@@ -99,7 +99,7 @@ export const VersionFooter = ({
           }}
           variant="outline"
         >
-          Back to latest version
+          Wróć do najnowszej wersji
         </Button>
       </div>
     </motion.div>
