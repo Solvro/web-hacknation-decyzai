@@ -28,7 +28,7 @@ export function AppSidebar({ user }: { user: User | undefined }) {
   const { setOpenMobile } = useSidebar();
 
   return (
-    <Sidebar className="group-data-[side=left]:border-r-0">
+    <Sidebar className="hidden group-data-[side=left]:border-r-0 lg:flex">
       <SidebarHeader className="pt-4">
         <SidebarMenu>
           <div className="flex flex-row items-center justify-between">

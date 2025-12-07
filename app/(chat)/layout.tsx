@@ -2,12 +2,14 @@ import Script from "next/script";
 import { Suspense } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DataStreamProvider } from "@/components/data-stream-provider";
+import { MobileWarning } from "@/components/mobile-warning";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { auth } from "../(auth)/auth";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <MobileWarning />
       <Script
         src="https://cdn.jsdelivr.net/pyodide/v0.23.4/full/pyodide.js"
         strategy="beforeInteractive"
@@ -27,7 +29,9 @@ async function SidebarWrapper({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider defaultOpen={true}>
       <AppSidebar user={session?.user} />
-      <SidebarInset className="h-svh overflow-hidden">{children}</SidebarInset>
+      <SidebarInset className="hidden h-svh overflow-hidden lg:block">
+        {children}
+      </SidebarInset>
     </SidebarProvider>
   );
 }
