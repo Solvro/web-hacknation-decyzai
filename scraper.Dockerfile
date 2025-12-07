@@ -17,4 +17,4 @@ COPY . .
 
 ENV NODE_ENV=production
 
-CMD ["pnpm", "run", "fetch-cbosa-api"]
+CMD ["pnpm", "run", "fetch-cbosa"]

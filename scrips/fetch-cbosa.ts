@@ -643,8 +643,8 @@ async function enqueueRulingsForEmbedding(rulingIds: string[]) {
           ).toFixed(2),
         });
 
-        // Add a 5s delay to be respectful to the server
-        await new Promise((resolve) => setTimeout(resolve, 5000));
+        // Add a small delay to be respectful to the server
+        await new Promise((resolve) => setTimeout(resolve, 100));
       } catch (pageError) {
         pagesWithErrors++;
         const pageDuration = Date.now() - pageStartTime;
