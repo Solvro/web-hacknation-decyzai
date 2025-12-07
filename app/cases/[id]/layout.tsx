@@ -38,7 +38,7 @@ async function CaseDetailSidebarWrapper({
   return (
     <SidebarProvider defaultOpen={!isCollapsed}>
       <CaseDetailSidebar user={session?.user} />
-      <SidebarInset>
+      <SidebarInset className="h-svh overflow-hidden">
         <CaseTopBar />
         {children}
       </SidebarInset>
