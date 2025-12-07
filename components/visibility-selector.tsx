@@ -27,14 +27,14 @@ const visibilities: Array<{
 }> = [
   {
     id: "private",
-    label: "Private",
-    description: "Only you can access this chat",
+    label: "Prywatne",
+    description: "Tylko Ty masz dostęp do tego czatu",
     icon: <LockIcon />,
   },
   {
     id: "public",
-    label: "Public",
-    description: "Anyone with the link can access this chat",
+    label: "Publiczne",
+    description: "Każdy z linkiem może uzyskać dostęp do tego czatu",
     icon: <GlobeIcon />,
   },
 ];

@@ -57,11 +57,22 @@ Na podstawie streszczenia sprawy i dokumentów, przeanalizuj sprawę i zasugeruj
 1. Czy status sprawy powinien zostać zmieniony
 2. Jaki powinien być termin załatwienia sprawy (deadline)
 
+## Wszystkie statusy w systemie:
+- "nowa" - Nowo zarejestrowana sprawa
+- "w_toku" - Sprawa w trakcie rozpatrywania
+- "oczekuje_na_dokumenty" - Oczekiwanie na dodatkowe dokumenty
+- "do_rozstrzygniecia" - Gotowa do wydania decyzji
+- "zakonczona" - Sprawa zakończona (decyzja została wydana)
+- "zawieszona" - Sprawa zawieszona (np. z powodu oczekiwania na rozstrzygnięcie innej sprawy)
+- "umorzona" - Sprawa umorzona (postępowanie zostało zakończone bez rozstrzygnięcia merytorycznego)
+
 ## Zasady zmiany statusu:
 - "nowa" -> "w_toku": gdy rozpoczęto prace nad sprawą (np. przesłano dokumenty, rozpoczęto analizę)
 - "nowa"/"w_toku" -> "oczekuje_na_dokumenty": gdy brakuje wymaganych dokumentów lub informacji
 - "w_toku" -> "do_rozstrzygniecia": gdy sprawa jest kompletna i gotowa do wydania decyzji
-- NIE zmieniaj statusu na "zakonczona", "zawieszona" lub "umorzona" - to wymaga manualnej decyzji
+- "do_rozstrzygniecia" -> "zakonczona": gdy decyzja została wydana i sprawa jest zakończona
+- -> "zawieszona": gdy postępowanie musi być czasowo wstrzymane
+- -> "umorzona": gdy postępowanie zostało zakończone bez wydania decyzji merytorycznej
 
 ## Zasady ustalania deadline:
 - Standardowy termin załatwienia sprawy administracyjnej to 30 dni od daty wpływu
@@ -70,12 +81,6 @@ Na podstawie streszczenia sprawy i dokumentów, przeanalizuj sprawę i zasugeruj
 - Uwzględnij aktualną datę i datę wpływu sprawy
 - Jeśli deadline już minął, zasugeruj nowy realistyczny termin
 
-## Dostępne statusy:
-- nowa: Nowo zarejestrowana sprawa
-- w_toku: Sprawa w trakcie rozpatrywania  
-- oczekuje_na_dokumenty: Oczekiwanie na dodatkowe dokumenty
-- do_rozstrzygniecia: Gotowa do wydania decyzji
-
 Przeanalizuj sprawę i podaj rekomendacje.`;
 
 const caseAnalysisSchema = z.object({
@@ -83,7 +88,15 @@ const caseAnalysisSchema = z.object({
     .boolean()
     .describe("Czy status powinien zostać zmieniony"),
   newStatus: z
-    .enum(["nowa", "w_toku", "oczekuje_na_dokumenty", "do_rozstrzygniecia"])
+    .enum([
+      "nowa",
+      "w_toku",
+      "oczekuje_na_dokumenty",
+      "do_rozstrzygniecia",
+      "zakonczona",
+      "zawieszona",
+      "umorzona",
+    ])
     .optional()
     .describe("Nowy sugerowany status (jeśli shouldChangeStatus=true)"),
   statusChangeReason: z

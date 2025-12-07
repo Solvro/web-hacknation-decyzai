@@ -397,7 +397,7 @@ export function Weather({
                   key={time}
                 >
                   <div className="font-medium text-white/70 text-xs">
-                    {index === 0 ? "Now" : format(hourTime, "ha")}
+                    {index === 0 ? "Teraz" : format(hourTime, "ha")}
                   </div>
 
                   <div
