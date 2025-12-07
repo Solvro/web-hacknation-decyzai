@@ -168,9 +168,7 @@ const PurePreviewMessage = ({
                 <Tool defaultOpen={false} key={toolCallId}>
                   <ToolHeader state={state} type="tool-ragSearch" />
                   <ToolContent>
-                    {state === "input-available" && (
-                      <ToolInput input={part.input} />
-                    )}
+                    <ToolInput input={part.input} />
                     {state === "output-available" && (
                       <ToolOutput
                         errorText={
@@ -265,9 +263,7 @@ const PurePreviewMessage = ({
                 <Tool defaultOpen={false} key={toolCallId}>
                   <ToolHeader state={state} type="tool-getDocument" />
                   <ToolContent>
-                    {state === "input-available" && (
-                      <ToolInput input={part.input} />
-                    )}
+                    <ToolInput input={part.input} />
                     {state === "output-available" && (
                       <ToolOutput
                         errorText={
@@ -303,9 +299,7 @@ const PurePreviewMessage = ({
                 <Tool defaultOpen={false} key={toolCallId}>
                   <ToolHeader state={state} type="tool-getCourtRuling" />
                   <ToolContent>
-                    {state === "input-available" && (
-                      <ToolInput input={part.input} />
-                    )}
+                    <ToolInput input={part.input} />
                     {state === "output-available" && (
                       <ToolOutput
                         errorText={
@@ -383,9 +377,7 @@ const PurePreviewMessage = ({
                     type={"tool-getSimilarCases" as any}
                   />
                   <ToolContent>
-                    {toolPart.state === "input-available" && toolPart.input && (
-                      <ToolInput input={toolPart.input} />
-                    )}
+                    {toolPart.input && <ToolInput input={toolPart.input} />}
                     {toolPart.state === "output-available" && (
                       <ToolOutput
                         errorText={toolPart.output?.error}
@@ -608,9 +600,7 @@ const PurePreviewMessage = ({
                     type={"tool-setDeadline" as any}
                   />
                   <ToolContent>
-                    {toolPart.state === "input-available" && toolPart.input && (
-                      <ToolInput input={toolPart.input} />
-                    )}
+                    {toolPart.input && <ToolInput input={toolPart.input} />}
                     {toolPart.state === "output-available" && (
                       <ToolOutput
                         errorText={toolPart.output?.error}
@@ -673,9 +663,7 @@ const PurePreviewMessage = ({
                     type={"tool-removeDecision" as any}
                   />
                   <ToolContent>
-                    {toolPart.state === "input-available" && toolPart.input && (
-                      <ToolInput input={toolPart.input} />
-                    )}
+                    {toolPart.input && <ToolInput input={toolPart.input} />}
                     {toolPart.state === "output-available" && (
                       <ToolOutput
                         errorText={toolPart.output?.error}
