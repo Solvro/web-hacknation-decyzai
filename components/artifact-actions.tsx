@@ -1,5 +1,7 @@
+import type { UseChatHelpers } from "@ai-sdk/react";
 import { type Dispatch, memo, type SetStateAction, useState } from "react";
 import { toast } from "sonner";
+import type { ChatMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { artifactDefinitions, type UIArtifact } from "./artifact";
 import type { ArtifactActionContext } from "./create-artifact";
@@ -14,6 +16,8 @@ type ArtifactActionsProps = {
   mode: "edit" | "diff";
   metadata: any;
   setMetadata: Dispatch<SetStateAction<any>>;
+  sendMessage?: UseChatHelpers<ChatMessage>["sendMessage"];
+  setArtifact?: Dispatch<SetStateAction<UIArtifact>>;
 };
 
 function PureArtifactActions({
@@ -24,6 +28,8 @@ function PureArtifactActions({
   mode,
   metadata,
   setMetadata,
+  sendMessage,
+  setArtifact,
 }: ArtifactActionsProps) {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -44,6 +50,8 @@ function PureArtifactActions({
     mode,
     metadata,
     setMetadata,
+    sendMessage,
+    setArtifact,
   };
 
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCircleIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Artifact } from "@/components/create-artifact";
@@ -319,7 +320,7 @@ export function FinalizeButton({ documentId }: { documentId: string }) {
       ) : (
         <DownloadIcon size={14} />
       )}
-      Finalizuj i pobierz
+      Pobierz DOCX
     </Button>
   );
 }
@@ -374,9 +375,50 @@ export const decisionArtifact = new Artifact<
   },
   actions: [
     {
-      icon: <DownloadIcon size={16} />,
+      icon: <CheckCircleIcon size={16} />,
       label: "Finalizuj",
-      description: "Finalizuj decyzję i pobierz jako DOCX",
+      description: "Finalizuj decyzję i zapisz w systemie",
+      onClick: (context) => {
+        const { documentId, sendMessage, setArtifact } = context;
+
+        if (!documentId || documentId === "init") {
+          toast.error("Brak dokumentu do finalizacji");
+          return;
+        }
+
+        if (!sendMessage) {
+          toast.error("Nie można wysłać wiadomości");
+          return;
+        }
+
+        // Close the artifact sidebar
+        if (setArtifact) {
+          setArtifact((prev) => ({
+            ...prev,
+            isVisible: false,
+          }));
+        }
+
+        // Send message to finalize
+        sendMessage({
+          role: "user",
+          parts: [
+            {
+              type: "text",
+              text: `Finalizuj decyzję (documentId: ${documentId})`,
+            },
+          ],
+        });
+      },
+      isDisabled: (context) =>
+        !context.isCurrentVersion ||
+        !context.documentId ||
+        context.documentId === "init",
+    },
+    {
+      icon: <DownloadIcon size={16} />,
+      label: "Pobierz DOCX",
+      description: "Pobierz decyzję jako dokument DOCX",
       onClick: async (context) => {
         const { documentId } = context;
 

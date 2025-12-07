@@ -158,7 +158,7 @@ export function createCreateDecisionTool(
         type: "decision" as const,
         documentId,
         title,
-        message: `Utworzono projekt decyzji "${title}". Dokument jest widoczny w panelu po prawej stronie. Możesz poprosić o zmiany lub kliknąć przycisk "Finalizuj" w panelu, aby pobrać dokument DOCX.`,
+        message: `Utworzono projekt decyzji "${title}". Dokument jest widoczny w panelu po prawej stronie. Możesz poprosić o zmiany lub powiedzieć "finalizuj" gdy będziesz gotowy/a do zapisania decyzji.`,
       };
     },
   });

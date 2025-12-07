@@ -1,3 +1,4 @@
+import { geolocation } from "@vercel/functions";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -19,15 +20,15 @@ import { getUsage } from "tokenlens/helpers";
 import { auth, type UserType } from "@/app/(auth)/auth";
 import { getCaseById } from "@/features/cases/queries";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
-import { systemPrompt, type RequestHints } from "@/lib/ai/prompts";
+import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
 import { createCreateDecisionTool } from "@/lib/ai/tools/create-decision";
+import { createFinalizeDecisionTool } from "@/lib/ai/tools/finalize-decision";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
 import { getSimilarCases } from "@/lib/ai/tools/get-similar-cases";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
 import { isProductionEnvironment } from "@/lib/constants";
-import { geolocation } from "@vercel/functions";
 import {
   createStreamId,
   deleteChatById,
@@ -250,7 +251,10 @@ export async function POST(request: Request) {
         const caseRecord = await getCaseById(caseId);
         caseSummary = caseRecord?.aiSummary ?? null;
       } catch (error) {
-        console.warn(`Failed to fetch case summary for caseId ${caseId}:`, error);
+        console.warn(
+          `Failed to fetch case summary for caseId ${caseId}:`,
+          error
+        );
       }
     }
 
@@ -282,6 +286,10 @@ export async function POST(request: Request) {
           dataStream,
           session.user.id
         );
+        const finalizeDecision = createFinalizeDecisionTool(
+          session.user.id,
+          caseId
+        );
 
         const result = streamText({
           model: chatModel,
@@ -294,6 +302,7 @@ export async function POST(request: Request) {
             "getCourtRuling",
             "getSimilarCases",
             "createDecision",
+            "finalizeDecision",
           ],
           experimental_transform: smoothStream({ chunking: "word" }),
           tools: {
@@ -302,6 +311,7 @@ export async function POST(request: Request) {
             getCourtRuling,
             getSimilarCases,
             createDecision,
+            finalizeDecision,
           },
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,

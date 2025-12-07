@@ -443,7 +443,14 @@ const PurePreviewMessage = ({
               const toolPart = part as unknown as {
                 toolCallId: string;
                 state: "input-available" | "output-available" | "output-error";
-                output?: { fileName?: string; s3Url?: string; error?: string };
+                output?: {
+                  success?: boolean;
+                  decisionId?: string;
+                  znak?: string;
+                  dataDecyzji?: string;
+                  message?: string;
+                  error?: string;
+                };
               };
 
               return (
@@ -457,21 +464,15 @@ const PurePreviewMessage = ({
                       <ToolOutput
                         errorText={toolPart.output?.error}
                         output={
-                          toolPart.output?.fileName ? (
+                          toolPart.output?.success ? (
                             <div className="space-y-2">
-                              <div className="font-medium">
-                                ✅ {toolPart.output.fileName}
+                              <div className="font-medium text-green-600">
+                                Decyzja została sfinalizowana
                               </div>
-                              {toolPart.output.s3Url && (
-                                <a
-                                  className="text-primary text-sm underline"
-                                  href={toolPart.output.s3Url}
-                                  rel="noopener noreferrer"
-                                  target="_blank"
-                                >
-                                  Pobierz dokument
-                                </a>
-                              )}
+                              <div className="text-muted-foreground text-sm">
+                                <div>Znak: {toolPart.output.znak}</div>
+                                <div>Data: {toolPart.output.dataDecyzji}</div>
+                              </div>
                             </div>
                           ) : null
                         }

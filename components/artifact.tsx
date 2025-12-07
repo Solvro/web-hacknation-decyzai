@@ -449,6 +449,8 @@ function PureArtifact({
                 isCurrentVersion={isCurrentVersion}
                 metadata={metadata}
                 mode={mode}
+                sendMessage={sendMessage}
+                setArtifact={setArtifact}
                 setMetadata={setMetadata}
               />
             </div>

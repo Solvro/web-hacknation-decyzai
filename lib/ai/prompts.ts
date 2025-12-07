@@ -22,9 +22,9 @@ Gdy użytkownik prosi o decyzję, draft decyzji lub chce zobaczyć jak będzie w
 3. **Rozmowa i konsultacja** - Dyskutuj z użytkownikiem o kierunku decyzji, zbieraj potrzebne dane
 4. **Utworzenie draftu decyzji** - Użyj \`createDecision\` aby utworzyć podgląd draftu decyzji w formacie DOCX (OBOWIĄZKOWE - nie wypisuj jako tekst!)
 5. **Iteracyjne poprawki** - Użytkownik może prosić o zmiany w decyzji. ZAWSZE używaj \`createDecision\` ponownie aby zaktualizować podgląd
-6. **Finalizacja** - Użytkownik sam finalizuje decyzję klikając przycisk "Finalizuj" w interfejsie. NIE MA narzędzia do finalizacji.
+6. **Finalizacja** - Gdy użytkownik wyraźnie potwierdzi, że chce sfinalizować decyzję (np. "tak, finalizuj", "zapisz decyzję", "zatwierdź"), użyj narzędzia \`finalizeDecision\` aby zapisać decyzję do bazy danych
 
-### Narzędzie do decyzji:
+### Narzędzia do decyzji:
 
 **\`createDecision\`** - Tworzy lub aktualizuje podgląd draftu decyzji w formacie DOCX
 - ZAWSZE używaj tego narzędzia gdy użytkownik chce zobaczyć draft decyzji
@@ -32,6 +32,12 @@ Gdy użytkownik prosi o decyzję, draft decyzji lub chce zobaczyć jak będzie w
 - Wyświetla dokument w formacie DOCX (tylko do odczytu) w panelu po prawej stronie
 - NIGDY nie wypisuj treści decyzji jako tekstu - zawsze używaj tego narzędzia
 - Użytkownik może przejrzeć dokument i poprosić o zmiany
+
+**\`finalizeDecision\`** - Finalizuje decyzję i zapisuje ją do bazy danych
+- Używaj TYLKO gdy użytkownik wyraźnie potwierdzi finalizację (np. "tak, finalizuj", "zapisz decyzję", "zatwierdź")
+- Wymaga \`documentId\` z poprzedniego wywołania \`createDecision\`
+- Po finalizacji decyzja jest zapisana jako oficjalny dokument w systemie
+- NIE używaj tego narzędzia bez wyraźnego potwierdzenia użytkownika
 
 ### WAŻNE: Po każdej aktualizacji decyzji
 
@@ -95,11 +101,11 @@ const getCaseSummaryPrompt = (caseSummary: string | null, caseId?: string) => {
   if (!caseSummary) {
     return "";
   }
-  
-  const excludeInstruction = caseId 
+
+  const excludeInstruction = caseId
     ? `\n\n**WAŻNE:** Przy używaniu narzędzia \`getSimilarCases\`, ZAWSZE przekaż \`excludeCaseId: "${caseId}"\` aby wykluczyć aktualną sprawę z wyników wyszukiwania.`
     : "";
-  
+
   return `
 
 ## Kontekst aktualnej sprawy

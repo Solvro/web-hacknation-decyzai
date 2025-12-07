@@ -12,6 +12,7 @@ import { CaseDetailsInfo } from "@/features/cases/components/case-details-info";
 import { CaseFileUpload } from "@/features/cases/components/case-file-upload";
 import { EditCaseSheet } from "@/features/cases/components/edit-case-sheet";
 import { useCase } from "@/features/cases/hooks/use-case";
+import { CaseDecisionCard } from "@/features/decisions/components/case-decision-card";
 import { CaseDocumentsList } from "@/features/documents/components/case-documents-list";
 
 export default function CaseDetailsPage() {
@@ -81,6 +82,7 @@ export default function CaseDetailsPage() {
         </div>
 
         <div className="flex min-h-0 flex-col gap-6 overflow-y-auto lg:col-span-1">
+          <CaseDecisionCard caseId={caseId} />
           <CaseAiSummary caseItem={caseItem} />
           <CaseDocumentsList caseId={caseId} refetchRef={documentsRefetchRef} />
         </div>

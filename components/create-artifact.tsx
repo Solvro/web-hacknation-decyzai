@@ -14,6 +14,8 @@ export type ArtifactActionContext<M = any> = {
   mode: "edit" | "diff";
   metadata: M;
   setMetadata: Dispatch<SetStateAction<M>>;
+  sendMessage?: UseChatHelpers<ChatMessage>["sendMessage"];
+  setArtifact?: Dispatch<SetStateAction<UIArtifact>>;
 };
 
 type ArtifactAction<M = any> = {
