@@ -1,16 +1,9 @@
 "use client";
 
 import { PencilIcon } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import type { AdministrativeCase } from "@/features/cases/db";
 import { useDeleteCase } from "@/features/cases/hooks/use-delete-case";
 
@@ -22,7 +15,32 @@ interface CaseListProps {
   onRefetch: () => void;
 }
 
+const getPriorityColor = (priority: string) => {
+  switch (priority) {
+    case "pilny":
+      return "text-destructive";
+    case "wysoki":
+      return "text-amber-700";
+    default:
+      return "text-muted-foreground";
+  }
+};
+
+const getStatusColor = (status: string) => {
+  switch (status) {
+    case "nowa":
+      return "text-blue-700";
+    case "w_trakcie":
+      return "text-amber-600";
+    case "zakonczona":
+      return "text-green-700";
+    default:
+      return "text-muted-foreground";
+  }
+};
+
 export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
+  const router = useRouter();
   const deleteCase = useDeleteCase();
 
   const handleDeleteCase = async (id: string) => {
@@ -32,74 +50,102 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
 
   if (cases.length === 0) {
     return (
-      <div className="py-8 text-center text-muted-foreground">
-        Brak spraw. Utwórz pierwszą sprawę powyżej.
+      <div className="py-12 text-center text-muted-foreground">
+        Brak spraw do wyświetlenia
       </div>
     );
   }
 
   return (
-    <div className="grid gap-4">
-      {cases.map((caseItem) => (
-        <Card className="transition-shadow hover:shadow-lg" key={caseItem.id}>
-          <Link href={`/cases/${caseItem.id}`}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <div className="flex-1">
-                <CardTitle className="text-xl">{caseItem.title}</CardTitle>
-                <CardDescription>
-                  Nr: {caseItem.caseNumber} | Utworzono:{" "}
-                  {new Date(caseItem.createdAt).toLocaleDateString("pl-PL")}
-                  {caseItem.deadlineAt && (
-                    <>
-                      {" "}
-                      | Termin:{" "}
-                      {new Date(caseItem.deadlineAt).toLocaleDateString(
-                        "pl-PL"
-                      )}
-                    </>
-                  )}
-                </CardDescription>
-              </div>
-              <div className="flex gap-2" onClick={(e) => e.preventDefault()}>
-                <Button
-                  onClick={() => onEditCase(caseItem)}
-                  size="sm"
-                  variant="outline"
-                >
-                  <PencilIcon className="mr-1 h-4 w-4" />
-                  Edytuj
-                </Button>
-                <Button
-                  disabled={deleteCase.isPending}
-                  onClick={() => handleDeleteCase(caseItem.id)}
-                  size="sm"
-                  variant="destructive"
-                >
-                  Usuń
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-4 text-sm">
-                <span className="rounded bg-blue-100 px-2 py-1 text-blue-800">
-                  {STATUS_LABELS[caseItem.status] ?? caseItem.status}
-                </span>
-                <span className="rounded bg-gray-100 px-2 py-1 text-gray-800">
-                  {TYPE_LABELS[caseItem.type] ?? caseItem.type}
-                </span>
-                <span className="rounded bg-yellow-100 px-2 py-1 text-yellow-800">
-                  {PRIORITY_LABELS[caseItem.priority] ?? caseItem.priority}
-                </span>
-              </div>
-              {caseItem.description ? (
-                <p className="mt-2 text-muted-foreground">
-                  {caseItem.description}
-                </p>
-              ) : null}
-            </CardContent>
-          </Link>
-        </Card>
-      ))}
+    <div className="overflow-hidden rounded-sm border border-border bg-card shadow-sm">
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="border-border border-b bg-muted/50">
+              <th className="border-border border-r bg-muted/30 px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+                Nr sprawy
+              </th>
+              <th className="border-border border-r px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+                Typ
+              </th>
+              <th className="border-border border-r bg-muted/30 px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+                Status
+              </th>
+              <th className="border-border border-r px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+                Priorytet
+              </th>
+              <th className="border-border border-r bg-muted/30 px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+                Termin
+              </th>
+              <th className="px-3 py-2 text-right font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+                Akcje
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {cases.map((caseItem, index) => (
+              <tr
+                className={`group cursor-pointer transition-colors hover:bg-accent/10 ${index % 2 === 1 ? "bg-amber-50/30" : ""}`}
+                key={caseItem.id}
+                onClick={() => router.push(`/cases/${caseItem.id}`)}
+              >
+                <td className="border-border border-r bg-amber-50/20 px-3 py-2.5">
+                  <span className="font-medium font-mono text-foreground text-sm">
+                    {caseItem.caseNumber}
+                  </span>
+                </td>
+                <td className="border-border border-r px-3 py-2.5">
+                  <span className="text-foreground text-sm">
+                    {TYPE_LABELS[caseItem.type] ?? caseItem.type}
+                  </span>
+                </td>
+                <td className="border-border border-r bg-amber-50/20 px-3 py-2.5">
+                  <span
+                    className={`font-medium text-sm ${getStatusColor(caseItem.status)}`}
+                  >
+                    {STATUS_LABELS[caseItem.status] ?? caseItem.status}
+                  </span>
+                </td>
+                <td className="border-border border-r px-3 py-2.5">
+                  <span
+                    className={`font-medium text-sm ${getPriorityColor(caseItem.priority)}`}
+                  >
+                    {PRIORITY_LABELS[caseItem.priority] ?? caseItem.priority}
+                  </span>
+                </td>
+                <td className="border-border border-r bg-amber-50/20 px-3 py-2.5">
+                  <span className="text-muted-foreground text-sm">
+                    {caseItem.deadlineAt
+                      ? new Date(caseItem.deadlineAt).toLocaleDateString(
+                          "pl-PL"
+                        )
+                      : "—"}
+                  </span>
+                </td>
+                <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      onClick={() => onEditCase(caseItem)}
+                      size="sm"
+                      variant="ghost"
+                    >
+                      <PencilIcon className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      disabled={deleteCase.isPending}
+                      onClick={() => handleDeleteCase(caseItem.id)}
+                      size="sm"
+                      variant="ghost"
+                    >
+                      Usuń
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

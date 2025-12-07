@@ -14,7 +14,7 @@
 /* define design tokens (light mode) */
 :root {
   /* Legal Document Aesthetic - sepia ink on aged paper */
-  --background: #f9f7f4;
+  --background: #fffbf5;
   --foreground: #1c1410;
   --card: #fffdfb;
   --card-foreground: #1c1410;
@@ -24,27 +24,27 @@
   --primary-foreground: #fffdfb;
   --secondary: #6b5744;
   --secondary-foreground: #fffdfb;
-  --muted: #eae6e0;
+  --muted: #fef6e8;
   --muted-foreground: #5a5248;
   --accent: #9d7e5f;
   --accent-foreground: #fffdfb;
   --destructive: #8b2e1f;
   --destructive-foreground: #fffdfb;
-  --border: #d4cdc3;
-  --input: #e8e3db;
+  --border: #f5e6d3;
+  --input: #fef9f0;
   --ring: #2d1f16;
   --chart-1: #2d1f16;
   --chart-2: #6b5744;
   --chart-3: #9d7e5f;
   --chart-4: #5a5248;
   --chart-5: #8b2e1f;
-  --sidebar-background: #f2ede6;
+  --sidebar-background: #fffbf5;
   --sidebar-foreground: #1c1410;
   --sidebar-primary: #2d1f16;
   --sidebar-primary-foreground: #fffdfb;
-  --sidebar-accent: #eae6e0;
+  --sidebar-accent: #fef6e8;
   --sidebar-accent-foreground: #1c1410;
-  --sidebar-border: #d4cdc3;
+  --sidebar-border: #f5e6d3;
   --sidebar-ring: #2d1f16;
   /* minimal radius for sharp legal aesthetic */
   --radius: 0.125rem;
