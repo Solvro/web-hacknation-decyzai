@@ -45,9 +45,10 @@ const DOCUMENT_TYPE_DESCRIPTIONS = `
 `;
 
 const DOCUMENT_LABELING_PROMPT = `Jesteś asystentem prawnym specjalizującym się w klasyfikacji dokumentów administracyjnych.
-Na podstawie treści dokumentu określ jego typ. Dostępne typy dokumentów:
+Na podstawie treści dokumentu określ jego typ. Dostępne typy dokumentów (UWAGA: używaj dokładnie tych wartości, w liczbie pojedynczej):
 ${DOCUMENT_TYPE_DESCRIPTIONS}
 
+WAŻNE: Zwróć typ DOKŁADNIE tak jak podano (np. "opinia", NIE "opinie"). 
 Przeanalizuj dokument i określ najbardziej odpowiedni typ. Jeśli dokument nie pasuje do żadnej kategorii, użyj "inne".`;
 
 const DOCUMENT_SUMMARY_PROMPT = `Jesteś asystentem prawnym specjalizującym się w sprawach administracyjnych.
