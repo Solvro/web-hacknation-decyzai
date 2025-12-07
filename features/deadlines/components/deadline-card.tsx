@@ -1,4 +1,5 @@
 import { AlertTriangleIcon, ClockIcon, PencilIcon } from "lucide-react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export function DeadlineCard({
   return (
     <div
       className={cn(
-        "group rounded-lg border p-3 transition-all hover:shadow-md",
+        "group relative rounded-lg border p-3 transition-all hover:shadow-md",
         urgency === "overdue" &&
           "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30",
         urgency === "urgent" &&
@@ -37,7 +38,14 @@ export function DeadlineCard({
         urgency === "normal" && "border-border bg-card"
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      <Link
+        aria-label={`Przejdź do sprawy ${caseItem.title}`}
+        className="absolute inset-0 z-10 block"
+        href={`/cases/${caseItem.id}`}
+      >
+        <span className="sr-only">Przejdź do szczegółów sprawy</span>
+      </Link>
+      <div className="relative z-0 flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <h4 className="truncate font-medium text-sm">{caseItem.title}</h4>
           <p className="truncate text-muted-foreground text-xs">
@@ -45,14 +53,6 @@ export function DeadlineCard({
           </p>
         </div>
         <div className="flex items-center gap-1">
-          <Button
-            className="h-7 w-7 opacity-0 transition-opacity group-hover:opacity-100"
-            onClick={() => onEdit(caseItem)}
-            size="icon"
-            variant="ghost"
-          >
-            <PencilIcon className="h-3.5 w-3.5" />
-          </Button>
           <Badge
             className={cn(
               "shrink-0 text-xs",
