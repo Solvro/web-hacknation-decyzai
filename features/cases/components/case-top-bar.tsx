@@ -12,8 +12,8 @@ import { STATUS_LABELS } from "./labels";
 
 const STATUS_COLORS: Record<string, string> = {
   nowa: "bg-blue-100 text-blue-800",
-  w_toku: "bg-red-100 text-red-800",
-  oczekuje_na_dokumenty: "bg-red-100 text-red-800",
+  w_toku: "bg-emerald-100 text-emerald-800",
+  oczekuje_na_dokumenty: "bg-emerald-100 text-emerald-800",
   do_rozstrzygniecia: "bg-purple-100 text-purple-800",
   zakonczona: "bg-green-100 text-green-800",
   zawieszona: "bg-gray-100 text-gray-800",

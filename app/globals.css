@@ -13,39 +13,39 @@
 
 /* define design tokens (light mode) */
 :root {
-  /* Neon Pop - clean white with electric accents */
+  /* Emerald Forest - elegant green theme */
   --background: #ffffff;
-  --foreground: #0a0e12;
-  --card: #fafbfc;
-  --card-foreground: #0a0e12;
+  --foreground: #0f1f16;
+  --card: #fafcfb;
+  --card-foreground: #0f1f16;
   --popover: #ffffff;
-  --popover-foreground: #0a0e12;
-  --primary: #dc2626;
+  --popover-foreground: #0f1f16;
+  --primary: #059669;
   --primary-foreground: #ffffff;
-  --secondary: #dc2626;
+  --secondary: #10b981;
   --secondary-foreground: #ffffff;
-  --muted: #f6f8fa;
-  --muted-foreground: #57606a;
-  --accent: #b91c1c;
+  --muted: #f0fdf4;
+  --muted-foreground: #52796f;
+  --accent: #047857;
   --accent-foreground: #ffffff;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #d0d7de;
-  --input: #f6f8fa;
-  --ring: #b91c1c;
-  --chart-1: #b91c1c;
-  --chart-2: #dc2626;
-  --chart-3: #ef4444;
-  --chart-4: #f87171;
-  --chart-5: #fca5a5;
-  --sidebar-background: #f6f8fa;
-  --sidebar-foreground: #0a0e12;
-  --sidebar-primary: #dc2626;
+  --border: #d1e7dd;
+  --input: #f0fdf4;
+  --ring: #059669;
+  --chart-1: #064e3b;
+  --chart-2: #047857;
+  --chart-3: #059669;
+  --chart-4: #10b981;
+  --chart-5: #34d399;
+  --sidebar-background: #f0fdf4;
+  --sidebar-foreground: #0f1f16;
+  --sidebar-primary: #059669;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fee2e2;
-  --sidebar-accent-foreground: #dc2626;
-  --sidebar-border: #d0d7de;
-  --sidebar-ring: #b91c1c;
+  --sidebar-accent: #d1fae5;
+  --sidebar-accent-foreground: #047857;
+  --sidebar-border: #d1e7dd;
+  --sidebar-ring: #059669;
   /* modern radius for clean feel */
   --radius: 0.5rem;
   --sidebar: #f6f8fa;
@@ -53,7 +53,7 @@
   --font-sans: "Work Sans", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", monospace;
   --font-display: "Work Sans", "Inter", system-ui, sans-serif;
-  --shadow-color: 185 28 28;
+  --shadow-color: 4 120 87;
   --shadow-opacity: 0.08;
   --shadow-blur: 20px;
   --shadow-spread: 0px;
@@ -61,19 +61,18 @@
   --shadow-offset-y: 2px;
   --letter-spacing: 0em;
   --spacing: 0.25rem;
-  --shadow-2xs: 0px 1px 2px rgb(185 28 28 / 0.05);
-  --shadow-xs: 0px 2px 4px rgb(185 28 28 / 0.06);
+  --shadow-2xs: 0px 1px 2px rgb(4 120 87 / 0.05);
+  --shadow-xs: 0px 2px 4px rgb(4 120 87 / 0.06);
   --shadow-sm:
-    0px 3px 6px rgb(185 28 28 / 0.08), 0px 1px 3px rgb(185 28 28 / 0.04);
-  --shadow:
-    0px 4px 10px rgb(185 28 28 / 0.1), 0px 2px 4px rgb(185 28 28 / 0.05);
+    0px 3px 6px rgb(4 120 87 / 0.08), 0px 1px 3px rgb(4 120 87 / 0.04);
+  --shadow: 0px 4px 10px rgb(4 120 87 / 0.1), 0px 2px 4px rgb(4 120 87 / 0.05);
   --shadow-md:
-    0px 6px 14px rgb(185 28 28 / 0.12), 0px 3px 6px rgb(185 28 28 / 0.06);
+    0px 6px 14px rgb(4 120 87 / 0.12), 0px 3px 6px rgb(4 120 87 / 0.06);
   --shadow-lg:
-    0px 10px 20px rgb(185 28 28 / 0.14), 0px 5px 10px rgb(185 28 28 / 0.08);
+    0px 10px 20px rgb(4 120 87 / 0.14), 0px 5px 10px rgb(4 120 87 / 0.08);
   --shadow-xl:
-    0px 14px 28px rgb(185 28 28 / 0.16), 0px 7px 14px rgb(185 28 28 / 0.1);
-  --shadow-2xl: 0px 20px 40px rgb(185 28 28 / 0.18);
+    0px 14px 28px rgb(4 120 87 / 0.16), 0px 7px 14px rgb(4 120 87 / 0.1);
+  --shadow-2xl: 0px 20px 40px rgb(4 120 87 / 0.18);
   --tracking-normal: 0em;
 }
 

@@ -44,17 +44,17 @@ function getRiskLevel(score: number): {
   if (score <= 50) {
     return {
       label: "Umiarkowane ryzyko",
-      color: "text-red-700",
-      bgColor: "bg-red-100",
-      icon: <AlertTriangleIcon className="h-4 w-4 text-red-600" />,
+      color: "text-emerald-700",
+      bgColor: "bg-emerald-100",
+      icon: <AlertTriangleIcon className="h-4 w-4 text-emerald-600" />,
     };
   }
   if (score <= 75) {
     return {
       label: "Podwyższone ryzyko",
-      color: "text-red-700",
-      bgColor: "bg-red-100",
-      icon: <AlertTriangleIcon className="h-4 w-4 text-red-600" />,
+      color: "text-emerald-700",
+      bgColor: "bg-emerald-100",
+      icon: <AlertTriangleIcon className="h-4 w-4 text-emerald-600" />,
     };
   }
   return {

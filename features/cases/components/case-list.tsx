@@ -31,7 +31,7 @@ const getStatusColor = (status: string) => {
     case "nowa":
       return "text-blue-700";
     case "w_trakcie":
-      return "text-red-600";
+      return "text-emerald-600";
     case "zakonczona":
       return "text-green-700";
     default:
@@ -86,7 +86,7 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
             {cases.map((caseItem, index) => (
               <tr
                 className={`group cursor-pointer transition-colors hover:bg-accent/10 ${
-                  index % 2 === 1 ? "bg-red-100/60" : ""
+                  index % 2 === 1 ? "bg-emerald-50/60" : ""
                 }`}
                 key={caseItem.id}
                 onClick={() => router.push(`/cases/${caseItem.id}`)}
