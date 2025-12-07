@@ -76,11 +76,10 @@ Na podstawie streszczenia sprawy i dokumentów, przeanalizuj sprawę i zasugeruj
 - -> "umorzona": gdy postępowanie zostało zakończone bez wydania decyzji merytorycznej
 
 ## Zasady ustalania deadline:
-- Standardowy termin załatwienia sprawy administracyjnej to 30 dni od daty wpływu
-- Dla spraw pilnych lub prostych może być krótszy (14-21 dni)
-- Dla spraw złożonych może być dłuższy (do 60 dni)
-- Uwzględnij aktualną datę i datę wpływu sprawy
-- Jeśli deadline już minął, zasugeruj nowy realistyczny termin
+- NIE ZMIENIAJ automatycznie terminu załatwienia sprawy, chyba że nowe dokumenty wprost podają inny termin lub jasno wskazują na potrzebę zmiany (np. wniosek o przedłużenie, pilność sprawy)
+- Jeśli nie ma nowych dokumentów lub dokumenty nie wspominają o terminie, zachowaj istniejący deadline lub zostaw nieokreślony
+- Tylko jeśli dokumenty zawierają wyraźne informacje o terminie (np. "termin 14 dni", "przedłużyć do ..."), zaproponuj zmianę
+- Standardowy termin załatwienia sprawy administracyjnej to 30 dni od daty wpływu, ale nie ustawiaj go automatycznie bez podstawy w dokumentach
 
 ## Zasady oceny ryzyka (0-100):
 Oceń ryzyko na podstawie następujących czynników:
@@ -315,11 +314,18 @@ ${documentsContext}
       }
 
       if (analysis.shouldChangeDeadline && analysis.newDeadline) {
-        const newDeadlineDate = new Date(analysis.newDeadline);
-        if (!Number.isNaN(newDeadlineDate.getTime())) {
-          updates.deadlineAt = newDeadlineDate;
+        // Only change deadline if a new document was processed and it provides evidence
+        if (documentId) {
+          const newDeadlineDate = new Date(analysis.newDeadline);
+          if (!Number.isNaN(newDeadlineDate.getTime())) {
+            updates.deadlineAt = newDeadlineDate;
+            console.log(
+              `[Case Summary Worker] Setting deadline to ${analysis.newDeadline} based on new document ${documentId}. Reason: ${analysis.deadlineChangeReason}`
+            );
+          }
+        } else {
           console.log(
-            `[Case Summary Worker] Setting deadline to ${analysis.newDeadline}. Reason: ${analysis.deadlineChangeReason}`
+            `[Case Summary Worker] Skipping deadline change for case ${caseId} - no new document processed`
           );
         }
       }
