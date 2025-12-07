@@ -141,6 +141,13 @@
       "when": 1765068219066,
       "tag": "0019_solid_felicia_hardy",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1765068908070,
+      "tag": "0020_sturdy_scrambler",
+      "breakpoints": true
     }
   ]
 }
