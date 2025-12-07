@@ -184,7 +184,7 @@ export function CaseAiSummary({ caseItem }: CaseAiSummaryProps) {
               <div className="space-y-3">
                 <h4 className="font-medium text-sm">Streszczenie sprawy</h4>
                 <div className="prose prose-sm max-w-none text-muted-foreground">
-                  <Response>{caseItem.aiSummary}</Response>
+                  <Response>{caseItem.aiSummary || undefined}</Response>
                 </div>
               </div>
             )}

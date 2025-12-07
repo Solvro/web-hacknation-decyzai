@@ -104,7 +104,8 @@ export async function extractPdfWithOcr(
       const renderContext = {
         canvasContext: context,
         viewport,
-      };
+        canvas: canvas as any,
+      } as any;
       await page.render(renderContext).promise;
 
       // Convert canvas to PNG buffer

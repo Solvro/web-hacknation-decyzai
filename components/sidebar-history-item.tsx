@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { memo } from "react";
+import type { VisibilityType } from "@/components/visibility-selector";
 import { useChatVisibility } from "@/hooks/use-chat-visibility";
 import type { Chat } from "@/lib/db/schema";
 import {
@@ -39,7 +40,7 @@ const PureChatItem = ({
 }) => {
   const { visibilityType, setVisibilityType } = useChatVisibility({
     chatId: chat.id,
-    initialVisibilityType: chat.visibility,
+    initialVisibilityType: (chat.visibility as VisibilityType) || "private",
   });
 
   return (

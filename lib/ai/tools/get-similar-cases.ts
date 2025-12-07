@@ -71,10 +71,12 @@ export const getSimilarCases = tool({
       const similarityScore = sql<number>`1 - (${cosineDistance(administrativeCase.embeddedAiSummary, queryEmbedding)})`;
 
       let whereConditions = isNotNull(administrativeCase.embeddedAiSummary);
-      
+
       // Add exclusion filter if provided
       if (excludeCaseId) {
-        whereConditions = and(whereConditions, ne(administrativeCase.id, excludeCaseId)) || whereConditions;
+        whereConditions =
+          and(whereConditions, ne(administrativeCase.id, excludeCaseId)) ||
+          whereConditions;
       }
 
       const results = await db

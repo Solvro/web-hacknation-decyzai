@@ -83,9 +83,15 @@ export async function POST(request: Request) {
     return NextResponse.json(newCase, { status: 201 });
   } catch (error) {
     console.error("POST /api/cases error:", error);
-    console.error("Error details:", error instanceof Error ? error.message : error);
-    console.error("Error stack:", error instanceof Error ? error.stack : "No stack");
-    
+    console.error(
+      "Error details:",
+      error instanceof Error ? error.message : error
+    );
+    console.error(
+      "Error stack:",
+      error instanceof Error ? error.stack : "No stack"
+    );
+
     if (error instanceof ChatSDKError) {
       return error.toResponse();
     }

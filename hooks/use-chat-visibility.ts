@@ -36,7 +36,7 @@ export function useChatVisibility({
     if (!chat) {
       return "private";
     }
-    return chat.visibility;
+    return (chat.visibility as VisibilityType) || "private";
   }, [history, chatId, localVisibility]);
 
   const setVisibilityType = (updatedVisibilityType: VisibilityType) => {

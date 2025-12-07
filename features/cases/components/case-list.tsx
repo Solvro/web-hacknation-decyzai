@@ -122,7 +122,10 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
                       : "—"}
                   </span>
                 </td>
-                <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                <td
+                  className="px-3 py-2.5"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <div className="flex justify-end gap-1">
                     <Button
                       onClick={() => onEditCase(caseItem)}

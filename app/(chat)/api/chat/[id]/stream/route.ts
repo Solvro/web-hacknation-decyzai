@@ -46,7 +46,10 @@ export async function GET(
     return new ChatSDKError("not_found:chat").toResponse();
   }
 
-  if (chat.visibility === "private" && chat.userId !== session.user.id) {
+  if (
+    (chat.visibility === "private" || chat.visibility === null) &&
+    chat.userId !== session.user.id
+  ) {
     return new ChatSDKError("forbidden:chat").toResponse();
   }
 

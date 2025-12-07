@@ -112,7 +112,8 @@ export async function createCase(
     return newCase;
   } catch (error) {
     console.error("Failed to create case:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
     throw new ChatSDKError(
       "bad_request:database",
       `Failed to create administrative case: ${errorMessage}`

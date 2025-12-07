@@ -97,7 +97,12 @@ function parseRulingHtml(html: string): CourtRuling {
 
   // Fallback: if no separate sections, try old method
   if (!verdict) {
-    verdict = $(".info-list-value-uzasadnienie").first().text().trim().replace(WHITESPACE_REGEX, " ").trim();
+    verdict = $(".info-list-value-uzasadnienie")
+      .first()
+      .text()
+      .trim()
+      .replace(WHITESPACE_REGEX, " ")
+      .trim();
   }
 
   data.verdict = verdict;
