@@ -148,6 +148,15 @@ export function EditCaseSheet({
           deadlineAt: data.deadlineAt ? new Date(data.deadlineAt) : undefined,
         });
         toast.success("Sprawa została utworzona");
+        form.reset({
+          title: "",
+          description: "",
+          caseNumber: "",
+          type: "inne",
+          status: "nowa",
+          priority: "normalny",
+          deadlineAt: "",
+        });
         onSuccess?.();
       }
       onOpenChange(false);
