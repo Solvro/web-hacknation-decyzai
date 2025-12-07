@@ -20,7 +20,7 @@ export function CaseDocumentsSheet({ caseId }: CaseDocumentsSheetProps) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button className="gap-2" size="sm" variant="outline">
+        <Button className="gap-2" size="sm">
           <FileTextIcon className="h-4 w-4" />
           Dokumenty
         </Button>

@@ -20,7 +20,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useCase } from "@/features/cases/hooks/use-case";
 
 interface Chat {
   id: string;
@@ -37,7 +36,6 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
   const caseId = params.id as string;
   const activeChatId = params.chatId as string | undefined;
 
-  const { data: caseItem } = useCase(caseId);
   const { data: chats, mutate } = useSWR<Chat[]>(
     caseId ? `/api/cases/${caseId}/chats` : null,
     fetcher
@@ -69,7 +67,7 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
   };
 
   return (
-    <Sidebar className="h-screen border-r" collapsible="none">
+    <Sidebar className="h-screen border-r pt-4" collapsible="none">
       <SidebarHeader>
         <SidebarMenu>
           <div className="flex flex-col gap-2">
@@ -84,20 +82,6 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
                 <span className="font-medium">{backLabel}</span>
               </Button>
             </Link>
-
-            {caseItem && (
-              <div className="px-2 py-1">
-                <div className="text-muted-foreground text-xs">Sprawa</div>
-                <div className="font-semibold text-sm">
-                  {caseItem.caseNumber}
-                </div>
-                {caseItem.title && (
-                  <div className="truncate text-muted-foreground text-xs">
-                    {caseItem.title}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </SidebarMenu>
       </SidebarHeader>

@@ -88,8 +88,13 @@ const caseAnalysisSchema = z.object({
     .boolean()
     .describe("Czy status powinien zostać zmieniony"),
   newStatus: z
-    .union([
-      z.enum([
+    .string()
+    .optional()
+    .transform((val) => {
+      if (!val || val === "") {
+        return null;
+      }
+      const validStatuses = [
         "nowa",
         "w_toku",
         "oczekuje_na_dokumenty",
@@ -97,11 +102,9 @@ const caseAnalysisSchema = z.object({
         "zakonczona",
         "zawieszona",
         "umorzona",
-      ]),
-      z.literal(""),
-    ])
-    .optional()
-    .transform((val) => (val === "" ? null : val))
+      ];
+      return validStatuses.includes(val) ? val : null;
+    })
     .describe("Nowy sugerowany status (jeśli shouldChangeStatus=true)"),
   statusChangeReason: z
     .string()

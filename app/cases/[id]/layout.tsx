@@ -5,6 +5,7 @@ import { auth } from "@/app/(auth)/auth";
 import { DataStreamProvider } from "@/components/data-stream-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { CaseDetailSidebar } from "@/features/cases/components/case-detail-sidebar";
+import { CaseTopBar } from "@/features/cases/components/case-top-bar";
 
 export default function CaseDetailLayout({
   children,
@@ -37,7 +38,10 @@ async function CaseDetailSidebarWrapper({
   return (
     <SidebarProvider defaultOpen={!isCollapsed}>
       <CaseDetailSidebar user={session?.user} />
-      <SidebarInset>{children}</SidebarInset>
+      <SidebarInset>
+        <CaseTopBar />
+        {children}
+      </SidebarInset>
     </SidebarProvider>
   );
 }
