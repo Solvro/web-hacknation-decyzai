@@ -21,11 +21,6 @@ import { auth, type UserType } from "@/app/(auth)/auth";
 import { getCaseById } from "@/features/cases/queries";
 import { getDecisionsByCaseId } from "@/features/decisions/api";
 import type { Decision } from "@/features/decisions/db";
-import {
-  anonymizeMessages,
-  createDeanonymizeUIMessageTransform,
-  resetAnonymizer,
-} from "@/lib/ai/anonymizer";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { chatModel } from "@/lib/ai/providers";
@@ -294,10 +289,6 @@ export async function POST(request: Request) {
     // Convert file parts to text descriptions so the AI knows about uploaded documents
     const processedMessages = convertFilePartsToText(uiMessages);
 
-    // Reset anonymizer for this request and anonymize messages before sending to LLM
-    resetAnonymizer();
-    const anonymizedMessages = anonymizeMessages(processedMessages);
-
     let finalMergedUsage: AppUsage | undefined;
 
     const stream = createUIMessageStream({
@@ -328,7 +319,7 @@ export async function POST(request: Request) {
             caseDeadline,
             caseDecisions,
           }),
-          messages: convertToModelMessages(anonymizedMessages),
+          messages: convertToModelMessages(processedMessages),
           stopWhen: stepCountIs(5),
           experimental_activeTools: [
             "ragSearch",
@@ -435,11 +426,7 @@ export async function POST(request: Request) {
     //   );
     // }
 
-    return new Response(
-      stream
-        .pipeThrough(createDeanonymizeUIMessageTransform())
-        .pipeThrough(new JsonToSseTransformStream())
-    );
+    return new Response(stream.pipeThrough(new JsonToSseTransformStream()));
   } catch (error) {
     const vercelId = request.headers.get("x-vercel-id");
 
