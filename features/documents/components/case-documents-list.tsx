@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  ChevronDownIcon,
   FileIcon,
   FileTextIcon,
+  InfoIcon,
   Loader2Icon,
   TrashIcon,
 } from "lucide-react";
@@ -23,10 +23,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { CaseDocument } from "@/features/documents/db";
 import { useCaseDocuments } from "@/features/documents/hooks/use-case-documents";
 import { DOCUMENT_TYPE_LABELS, PROCESSING_STATUS_LABELS } from "../labels";
@@ -198,6 +200,8 @@ interface DocumentItemProps {
 }
 
 function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
+  const [showAiSummary, setShowAiSummary] = useState(false);
+
   const formatDate = (date: Date | null | undefined) => {
     if (!date) {
       return "—";
@@ -287,20 +291,36 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
         </div>
 
         {document.aiSummary && (
-          <Collapsible className="mt-2" defaultOpen={false}>
-            <CollapsibleTrigger
-              className="flex w-full items-center gap-1 text-muted-foreground text-sm"
-              onClick={(e) => e.stopPropagation()}
+          <>
+            <button
+              className="mt-2 flex w-full items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAiSummary(true);
+              }}
+              type="button"
             >
-              <ChevronDownIcon className="h-4 w-4 [[data-state=open]_&]:rotate-180" />
-              <span>Pokaż streszczenie AI</span>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <div className="prose prose-sm mt-2 max-w-none text-muted-foreground">
-                <Response>{document.aiSummary}</Response>
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
+              <InfoIcon className="h-4 w-4" />
+              <span>Analiza AI</span>
+            </button>
+
+            <Dialog onOpenChange={setShowAiSummary} open={showAiSummary}>
+              <DialogContent
+                className="flex max-h-[80vh] max-w-2xl flex-col p-0"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <DialogHeader className="sticky top-0 border-b bg-background p-6">
+                  <DialogTitle>Analiza AI dokumentu</DialogTitle>
+                  <DialogDescription>{document.fileName}</DialogDescription>
+                </DialogHeader>
+                <div className="overflow-y-auto px-6 pb-6">
+                  <div className="prose prose-sm max-w-none">
+                    <Response>{document.aiSummary}</Response>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </>
         )}
       </div>
     </div>
