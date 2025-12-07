@@ -97,7 +97,12 @@ export type RequestHints = {
   country: Geo["country"];
 };
 
-const getCaseSummaryPrompt = (caseSummary: string | null, caseId?: string) => {
+const getCaseSummaryPrompt = (
+  caseSummary: string | null,
+  caseId?: string,
+  caseStatus?: string,
+  caseDeadline?: Date | null
+) => {
   if (!caseSummary) {
     return "";
   }
@@ -106,15 +111,55 @@ const getCaseSummaryPrompt = (caseSummary: string | null, caseId?: string) => {
     ? `\n\n**WAŻNE:** Przy używaniu narzędzia \`getSimilarCases\`, ZAWSZE przekaż \`excludeCaseId: "${caseId}"\` aby wykluczyć aktualną sprawę z wyników wyszukiwania.`
     : "";
 
+  const statusLabels: Record<string, string> = {
+    nowa: "Nowo zarejestrowana",
+    w_toku: "W trakcie rozpatrywania",
+    oczekuje_na_dokumenty: "Oczekiwanie na dodatkowe dokumenty",
+    do_rozstrzygniecia: "Gotowa do wydania decyzji",
+    zakonczona: "Zakończona",
+    zawieszona: "Zawieszona",
+    umorzona: "Umorzona",
+  };
+
+  const statusInfo = caseStatus
+    ? `\n- **Status sprawy:** ${statusLabels[caseStatus] || caseStatus}`
+    : "";
+
+  const deadlineInfo = caseDeadline
+    ? `\n- **Termin załatwienia:** ${caseDeadline.toLocaleDateString("pl-PL")}`
+    : "\n- **Termin załatwienia:** Nie określono";
+
+  const daysUntilDeadline = caseDeadline
+    ? Math.ceil((caseDeadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    : null;
+
+  const urgencyInfo =
+    daysUntilDeadline !== null
+      ? daysUntilDeadline < 0
+        ? `\n- **UWAGA:** Termin załatwienia sprawy MINĄŁ ${Math.abs(daysUntilDeadline)} dni temu!`
+        : daysUntilDeadline <= 3
+          ? `\n- **PILNE:** Do terminu załatwienia sprawy pozostało tylko ${daysUntilDeadline} dni!`
+          : daysUntilDeadline <= 7
+            ? `\n- **Uwaga:** Do terminu załatwienia sprawy pozostało ${daysUntilDeadline} dni.`
+            : ""
+      : "";
+
   return `
 
 ## Kontekst aktualnej sprawy
 
-Ta rozmowa jest prowadzona w kontekście konkretnej sprawy administracyjnej. Poniżej znajduje się streszczenie sprawy wygenerowane przez AI:
+Ta rozmowa jest prowadzona w kontekście konkretnej sprawy administracyjnej.
+${statusInfo}${deadlineInfo}${urgencyInfo}
+
+### Streszczenie sprawy (wygenerowane przez AI):
 
 ${caseSummary}
 
-**Ważne:** To streszczenie może zawierać kluczowe informacje o sprawie. Użyj go jako kontekstu, ale jeśli potrzebujesz szczegółowych informacji, użyj narzędzia \`ragSearch\` aby przeszukać dokumenty sprawy lub \`getSimilarCases\` aby znaleźć podobne przypadki.${excludeInstruction}`;
+**Ważne:** To streszczenie może zawierać kluczowe informacje o sprawie. Użyj go jako kontekstu, ale jeśli potrzebujesz szczegółowych informacji, użyj narzędzia \`ragSearch\` aby przeszukać dokumenty sprawy lub \`getSimilarCases\` aby znaleźć podobne przypadki.${excludeInstruction}
+
+### Zarządzanie terminem (deadline):
+
+Jeśli użytkownik poprosi o zmianę terminu załatwienia sprawy lub jeśli uznasz że termin powinien zostać zmieniony (np. z powodu złożoności sprawy), użyj narzędzia \`setDeadline\` aby ustawić nowy termin.`;
 };
 
 const getRequestPromptFromHints = (requestHints: RequestHints) => `\
@@ -129,13 +174,22 @@ export const systemPrompt = ({
   requestHints,
   caseSummary = null,
   caseId,
+  caseStatus,
+  caseDeadline,
 }: {
   requestHints: RequestHints;
   caseSummary?: string | null;
   caseId?: string;
+  caseStatus?: string;
+  caseDeadline?: Date | null;
 }) => {
   const requestPrompt = getRequestPromptFromHints(requestHints);
-  const caseSummaryPrompt = getCaseSummaryPrompt(caseSummary, caseId);
+  const caseSummaryPrompt = getCaseSummaryPrompt(
+    caseSummary,
+    caseId,
+    caseStatus,
+    caseDeadline
+  );
 
   return `${regularPrompt}${caseSummaryPrompt}\n\n${requestPrompt}\n\n${artifactsPrompt}`;
 };

@@ -28,6 +28,7 @@ import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
 import { getSimilarCases } from "@/lib/ai/tools/get-similar-cases";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
+import { setDeadline } from "@/lib/ai/tools/set-deadline";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
   createStreamId,
@@ -246,10 +247,14 @@ export async function POST(request: Request) {
 
     // Fetch case summary if this chat is associated with a case
     let caseSummary: string | null = null;
+    let caseStatus: string | undefined;
+    let caseDeadline: Date | null = null;
     if (caseId) {
       try {
         const caseRecord = await getCaseById(caseId);
         caseSummary = caseRecord?.aiSummary ?? null;
+        caseStatus = caseRecord?.status;
+        caseDeadline = caseRecord?.deadlineAt ?? null;
       } catch (error) {
         console.warn(
           `Failed to fetch case summary for caseId ${caseId}:`,
@@ -293,7 +298,13 @@ export async function POST(request: Request) {
 
         const result = streamText({
           model: chatModel,
-          system: systemPrompt({ requestHints, caseSummary, caseId }),
+          system: systemPrompt({
+            requestHints,
+            caseSummary,
+            caseId,
+            caseStatus,
+            caseDeadline,
+          }),
           messages: convertToModelMessages(processedMessages),
           stopWhen: stepCountIs(5),
           experimental_activeTools: [
@@ -303,6 +314,7 @@ export async function POST(request: Request) {
             "getSimilarCases",
             "createDecision",
             "finalizeDecision",
+            "setDeadline",
           ],
           experimental_transform: smoothStream({ chunking: "word" }),
           tools: {
@@ -312,6 +324,7 @@ export async function POST(request: Request) {
             getSimilarCases,
             createDecision,
             finalizeDecision,
+            setDeadline,
           },
           experimental_telemetry: {
             isEnabled: isProductionEnvironment,

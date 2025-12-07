@@ -1,6 +1,7 @@
-import { generateText } from "ai";
+import { generateObject, generateText } from "ai";
 import { eq } from "drizzle-orm";
 import { Worker } from "pg-bosser";
+import { z } from "zod";
 
 import { administrativeCase } from "@/features/cases/db";
 import { caseDocument } from "@/features/documents/db";
@@ -49,6 +50,58 @@ const CASE_PRIORITY_LABELS: Record<string, string> = {
   wysoki: "Wysoki",
   pilny: "Pilny",
 };
+
+const CASE_ANALYSIS_PROMPT = `Jesteś asystentem prawnym analizującym sprawy administracyjne.
+
+Na podstawie streszczenia sprawy i dokumentów, przeanalizuj sprawę i zasugeruj:
+1. Czy status sprawy powinien zostać zmieniony
+2. Jaki powinien być termin załatwienia sprawy (deadline)
+
+## Zasady zmiany statusu:
+- "nowa" -> "w_toku": gdy rozpoczęto prace nad sprawą (np. przesłano dokumenty, rozpoczęto analizę)
+- "nowa"/"w_toku" -> "oczekuje_na_dokumenty": gdy brakuje wymaganych dokumentów lub informacji
+- "w_toku" -> "do_rozstrzygniecia": gdy sprawa jest kompletna i gotowa do wydania decyzji
+- NIE zmieniaj statusu na "zakonczona", "zawieszona" lub "umorzona" - to wymaga manualnej decyzji
+
+## Zasady ustalania deadline:
+- Standardowy termin załatwienia sprawy administracyjnej to 30 dni od daty wpływu
+- Dla spraw pilnych lub prostych może być krótszy (14-21 dni)
+- Dla spraw złożonych może być dłuższy (do 60 dni)
+- Uwzględnij aktualną datę i datę wpływu sprawy
+- Jeśli deadline już minął, zasugeruj nowy realistyczny termin
+
+## Dostępne statusy:
+- nowa: Nowo zarejestrowana sprawa
+- w_toku: Sprawa w trakcie rozpatrywania  
+- oczekuje_na_dokumenty: Oczekiwanie na dodatkowe dokumenty
+- do_rozstrzygniecia: Gotowa do wydania decyzji
+
+Przeanalizuj sprawę i podaj rekomendacje.`;
+
+const caseAnalysisSchema = z.object({
+  shouldChangeStatus: z
+    .boolean()
+    .describe("Czy status powinien zostać zmieniony"),
+  newStatus: z
+    .enum(["nowa", "w_toku", "oczekuje_na_dokumenty", "do_rozstrzygniecia"])
+    .optional()
+    .describe("Nowy sugerowany status (jeśli shouldChangeStatus=true)"),
+  statusChangeReason: z
+    .string()
+    .optional()
+    .describe("Uzasadnienie zmiany statusu"),
+  shouldChangeDeadline: z
+    .boolean()
+    .describe("Czy deadline powinien zostać zmieniony/ustawiony"),
+  newDeadline: z
+    .string()
+    .optional()
+    .describe("Nowy sugerowany deadline w formacie YYYY-MM-DD"),
+  deadlineChangeReason: z
+    .string()
+    .optional()
+    .describe("Uzasadnienie zmiany deadline"),
+});
 
 /**
  * Case Summary Worker
@@ -164,6 +217,69 @@ ${documentsSummaries}
       console.log(
         `[Case Summary Worker] Successfully generated summary and embedding for case ${caseId}`
       );
+
+      // 9. Analyze case for status and deadline changes
+      console.log(
+        `[Case Summary Worker] Analyzing case ${caseId} for status and deadline updates...`
+      );
+
+      const analysisContext = `
+AKTUALNA DATA: ${new Date().toLocaleDateString("pl-PL")}
+
+${caseContext}
+
+STRESZCZENIE SPRAWY:
+${summary}
+
+${documentsContext}
+      `.trim();
+
+      const { object: analysis } = await generateObject({
+        model: chatModel,
+        schema: caseAnalysisSchema,
+        system: CASE_ANALYSIS_PROMPT,
+        prompt: analysisContext,
+      });
+
+      // 10. Apply status and deadline changes
+      const updates: Record<string, unknown> = {};
+
+      if (
+        analysis.shouldChangeStatus &&
+        analysis.newStatus &&
+        analysis.newStatus !== caseRecord.status
+      ) {
+        updates.status = analysis.newStatus;
+        console.log(
+          `[Case Summary Worker] Changing status from "${caseRecord.status}" to "${analysis.newStatus}". Reason: ${analysis.statusChangeReason}`
+        );
+      }
+
+      if (analysis.shouldChangeDeadline && analysis.newDeadline) {
+        const newDeadlineDate = new Date(analysis.newDeadline);
+        if (!Number.isNaN(newDeadlineDate.getTime())) {
+          updates.deadlineAt = newDeadlineDate;
+          console.log(
+            `[Case Summary Worker] Setting deadline to ${analysis.newDeadline}. Reason: ${analysis.deadlineChangeReason}`
+          );
+        }
+      }
+
+      if (Object.keys(updates).length > 0) {
+        updates.updatedAt = new Date();
+        await db
+          .update(administrativeCase)
+          .set(updates)
+          .where(eq(administrativeCase.id, caseId));
+        console.log(
+          `[Case Summary Worker] Applied updates to case ${caseId}:`,
+          updates
+        );
+      } else {
+        console.log(
+          `[Case Summary Worker] No status or deadline changes needed for case ${caseId}`
+        );
+      }
     } catch (error) {
       const _errorMessage =
         error instanceof Error ? error.message : "Unknown error";

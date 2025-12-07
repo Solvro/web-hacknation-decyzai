@@ -1,10 +1,10 @@
 import { tool } from "ai";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { administrativeCase } from "@/features/cases/db";
 import { decision } from "@/features/decisions/db";
 import { db } from "@/lib/db/drizzle";
 import { getDocumentById } from "@/lib/db/queries";
-import { caseSummaryQueue } from "@/lib/queue/case-summary/queue";
 
 // Top-level regex patterns for parsing decision content
 const PODSTAWA_PRAWNA_REGEX = /Na podstawie (.+?), po rozpatrzeniu/;
@@ -245,11 +245,21 @@ export function createFinalizeDecisionTool(userId: string, caseId?: string) {
       // Trigger case summary re-generation to include the finalized decision
       const targetCaseId = caseId ?? "00000000-0000-0000-0000-000000000000";
       if (targetCaseId !== "00000000-0000-0000-0000-000000000000") {
-        await caseSummaryQueue.send({
-          caseId: targetCaseId,
-          trigger: "document_added",
-          documentId: savedDecision.id,
-        });
+        // Update case status to "zakonczona" (completed) after finalizing decision
+        await db
+          .update(administrativeCase)
+          .set({
+            status: "zakonczona",
+            resolvedAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .where(eq(administrativeCase.id, targetCaseId));
+
+        console.log(
+          `[finalizeDecision] Case ${targetCaseId} status changed to "zakonczona"`
+        );
+
+        // No need to regenerate summary for completed case
       }
 
       return {
@@ -257,7 +267,8 @@ export function createFinalizeDecisionTool(userId: string, caseId?: string) {
         decisionId: savedDecision.id,
         znak: savedDecision.znak,
         dataDecyzji: savedDecision.dataDecyzji,
-        message: `Decyzja ${savedDecision.znak} została sfinalizowana i zapisana w systemie.`,
+        caseCompleted: targetCaseId !== "00000000-0000-0000-0000-000000000000",
+        message: `Decyzja ${savedDecision.znak} została sfinalizowana i zapisana w systemie.${targetCaseId !== "00000000-0000-0000-0000-000000000000" ? " Sprawa została zakończona." : ""}`,
       };
     },
   });

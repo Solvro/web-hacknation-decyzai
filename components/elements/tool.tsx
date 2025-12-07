@@ -2,6 +2,7 @@
 
 import type { ToolUIPart } from "ai";
 import {
+  CalendarClockIcon,
   CheckCircleIcon,
   ChevronDownIcon,
   CircleIcon,
@@ -67,6 +68,10 @@ const getToolInfo = (type: ToolUIPart["type"]) => {
     "tool-getSimilarCases": {
       name: "Wyszukiwanie podobnych spraw",
       icon: <FolderSearchIcon className="size-4 shrink-0 text-indigo-500" />,
+    },
+    "tool-setDeadline": {
+      name: "Ustawianie terminu sprawy",
+      icon: <CalendarClockIcon className="size-4 shrink-0 text-orange-500" />,
     },
   };
 

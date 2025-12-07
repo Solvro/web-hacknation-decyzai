@@ -538,6 +538,7 @@ const PurePreviewMessage = ({
                   decisionId?: string;
                   znak?: string;
                   dataDecyzji?: string;
+                  caseCompleted?: boolean;
                   message?: string;
                   error?: string;
                 };
@@ -562,6 +563,79 @@ const PurePreviewMessage = ({
                               <div className="text-muted-foreground text-sm">
                                 <div>Znak: {toolPart.output.znak}</div>
                                 <div>Data: {toolPart.output.dataDecyzji}</div>
+                              </div>
+                              {toolPart.output.caseCompleted && (
+                                <div className="mt-2 rounded bg-green-100 p-2 font-medium text-green-700 text-sm dark:bg-green-900/30 dark:text-green-400">
+                                  Sprawa została oznaczona jako zakończona
+                                </div>
+                              )}
+                            </div>
+                          ) : null
+                        }
+                      />
+                    )}
+                  </ToolContent>
+                </Tool>
+              );
+            }
+
+            // Handle setDeadline tool
+            if (type === ("tool-setDeadline" as typeof type)) {
+              const toolPart = part as unknown as {
+                toolCallId: string;
+                state: "input-available" | "output-available" | "output-error";
+                input?: {
+                  caseId: string;
+                  deadline: string;
+                  reason?: string;
+                };
+                output?: {
+                  success?: boolean;
+                  caseNumber?: string;
+                  title?: string;
+                  previousDeadline?: string | null;
+                  newDeadline?: string;
+                  reason?: string | null;
+                  message?: string;
+                  error?: string;
+                };
+              };
+
+              return (
+                <Tool defaultOpen={false} key={toolPart.toolCallId}>
+                  <ToolHeader
+                    state={toolPart.state}
+                    type={"tool-setDeadline" as any}
+                  />
+                  <ToolContent>
+                    {toolPart.state === "input-available" && toolPart.input && (
+                      <ToolInput input={toolPart.input} />
+                    )}
+                    {toolPart.state === "output-available" && (
+                      <ToolOutput
+                        errorText={toolPart.output?.error}
+                        output={
+                          toolPart.output?.success ? (
+                            <div className="space-y-2">
+                              <div className="font-medium text-orange-600">
+                                Termin sprawy został zaktualizowany
+                              </div>
+                              <div className="text-muted-foreground text-sm">
+                                <div>Sprawa: {toolPart.output.caseNumber}</div>
+                                {toolPart.output.previousDeadline && (
+                                  <div>
+                                    Poprzedni termin:{" "}
+                                    {toolPart.output.previousDeadline}
+                                  </div>
+                                )}
+                                <div>
+                                  Nowy termin: {toolPart.output.newDeadline}
+                                </div>
+                                {toolPart.output.reason && (
+                                  <div className="mt-1 italic">
+                                    Uzasadnienie: {toolPart.output.reason}
+                                  </div>
+                                )}
                               </div>
                             </div>
                           ) : null
