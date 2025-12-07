@@ -119,7 +119,7 @@ export function CaseFileUpload({
         {/* Upload area */}
         <div
           {...getRootProps()}
-          className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors ${
+          className={`min-h-[200px] cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-colors ${
             isDragActive
               ? "border-primary bg-primary/5"
               : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50"
