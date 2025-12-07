@@ -40,6 +40,14 @@ export const artifactsPrompt = `
 - **createDecision** - tworzy/aktualizuje draft (używaj przy każdej zmianie)
 - **finalizeDecision** - zapisuje oficjalnie (tylko po "tak, finalizuj", "zapisz", "zatwierdź")
 - **removeDecision** - usuwa sfinalizowaną decyzję (gdy trzeba poprawić)
+
+### WAŻNE: Art. 10 KPA przed finalizacją
+
+Przed wywołaniem \`finalizeDecision\` musisz wiedzieć, czy strona miała możliwość wypowiedzenia się co do zebranych dowodów (art. 10 § 1 KPA). **Jeśli nie wiesz lub podejrzewasz że nie - ZAPYTAJ użytkownika PRZED wywołaniem narzędzia**, np.:
+- "Czy strona została poinformowana o możliwości zapoznania się z aktami sprawy?"
+- "Czy zapewniono stronie czynny udział zgodnie z art. 10 KPA?"
+
+Nie wywołuj finalizeDecision z art10KpaConfirmed=false - najpierw wyjaśnij z użytkownikiem (nie jest to zalecane, bo tool i tak zwróci ostrzezenie)
 `;
 
 export const regularPrompt = `Jesteś DecyzAI - asystentem orzecznika w administracji państwowej. Wspierasz pracowników Departamentu Turystyki Ministerstwa Sportu i Turystyki w analizie spraw i przygotowywaniu decyzji administracyjnych.
@@ -140,7 +148,9 @@ const getCaseSummaryPrompt = (options: CaseSummaryPromptOptions) => {
   };
 
   const statusInfo = caseStatus
-    ? `\n- **Status sprawy:** ${statusLabels[caseStatus] || caseStatus}\n  *${statusDescriptions[caseStatus] || ""}*`
+    ? `\n- **Status sprawy:** ${statusLabels[caseStatus] || caseStatus}\n  *${
+        statusDescriptions[caseStatus] || ""
+      }*`
     : "";
 
   const deadlineInfo = caseDeadline
@@ -156,7 +166,9 @@ const getCaseSummaryPrompt = (options: CaseSummaryPromptOptions) => {
       return "";
     }
     if (daysUntilDeadline < 0) {
-      return `\n- **PRZEKROCZONY TERMIN:** Sprawa jest opóźniona o ${Math.abs(daysUntilDeadline)} dni! Zgodnie z art. 36 KPA należy poinformować stronę o niezałatwieniu sprawy w terminie, podać przyczyny zwłoki i wskazać nowy termin.`;
+      return `\n- **PRZEKROCZONY TERMIN:** Sprawa jest opóźniona o ${Math.abs(
+        daysUntilDeadline
+      )} dni! Zgodnie z art. 36 KPA należy poinformować stronę o niezałatwieniu sprawy w terminie, podać przyczyny zwłoki i wskazać nowy termin.`;
     }
     if (daysUntilDeadline === 0) {
       return "\n- **OSTATNI DZIEŃ:** Termin załatwienia sprawy upływa DZISIAJ!";
@@ -180,8 +192,8 @@ const getCaseSummaryPrompt = (options: CaseSummaryPromptOptions) => {
       caseRiskScore >= 70
         ? "WYSOKIE"
         : caseRiskScore >= 40
-          ? "ŚREDNIE"
-          : "NISKIE";
+        ? "ŚREDNIE"
+        : "NISKIE";
 
     const riskEmoji =
       caseRiskScore >= 70 ? "🔴" : caseRiskScore >= 40 ? "🟡" : "🟢";
