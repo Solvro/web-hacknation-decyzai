@@ -4,7 +4,7 @@ import type { ArtifactKind } from "@/components/artifact";
 import type { getCourtRuling } from "./ai/tools/get-court-ruling";
 import type { getDocument } from "./ai/tools/get-document";
 import type { createGetSimilarCasesTool } from "./ai/tools/get-similar-cases";
-import type { ragSearch } from "./ai/tools/rag-search";
+import type { createRagSearchTool } from "./ai/tools/rag-search";
 import type { Suggestion } from "./db/schema";
 import type { AppUsage } from "./usage";
 
@@ -16,7 +16,7 @@ export const messageMetadataSchema = z.object({
 
 export type MessageMetadata = z.infer<typeof messageMetadataSchema>;
 
-type ragSearchTool = InferUITool<typeof ragSearch>;
+type ragSearchTool = InferUITool<ReturnType<typeof createRagSearchTool>>;
 type getDocumentTool = InferUITool<typeof getDocument>;
 type getCourtRulingTool = InferUITool<typeof getCourtRuling>;
 type getSimilarCasesTool = InferUITool<

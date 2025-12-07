@@ -34,7 +34,7 @@ import { createFinalizeDecisionTool } from "@/lib/ai/tools/finalize-decision";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
 import { createGetSimilarCasesTool } from "@/lib/ai/tools/get-similar-cases";
-import { ragSearch } from "@/lib/ai/tools/rag-search";
+import { createRagSearchTool } from "@/lib/ai/tools/rag-search";
 import { createRemoveDecisionTool } from "@/lib/ai/tools/remove-decision";
 import { setDeadline } from "@/lib/ai/tools/set-deadline";
 import { isProductionEnvironment } from "@/lib/constants";
@@ -316,6 +316,7 @@ export async function POST(request: Request) {
           caseId
         );
         const getSimilarCases = createGetSimilarCasesTool(session.user.id);
+        const ragSearch = createRagSearchTool(session.user.id);
 
         const result = streamText({
           model: chatModel,

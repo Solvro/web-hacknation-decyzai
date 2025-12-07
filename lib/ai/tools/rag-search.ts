@@ -7,6 +7,7 @@ import {
   gt,
   inArray,
   isNotNull,
+  or,
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
@@ -18,9 +19,6 @@ import { chatModel } from "@/lib/ai/providers";
 import { db } from "@/lib/db/drizzle";
 import { embedTexts } from "@/lib/embed";
 
-// TODO: Remove this constant once proper case selection is implemented
-const DEFAULT_CASE_NUMBER = "DEFAULT-UPLOAD-CASE";
-
 // Constants for search configuration
 const SIMILARITY_THRESHOLD = 0.3;
 const RERANK_CANDIDATE_MULTIPLIER = 3;
@@ -28,18 +26,6 @@ const CONTENT_PREVIEW_LENGTH = 500;
 const MAX_RESULTS_LIMIT = 20;
 const DEFAULT_RESULTS_LIMIT = 5;
 const SCORE_PRECISION = 100;
-
-/**
- * Gets the default case ID for the current user
- */
-async function getDefaultCaseId(): Promise<string | null> {
-  const [existingCase] = await db
-    .select({ id: administrativeCase.id })
-    .from(administrativeCase)
-    .where(eq(administrativeCase.caseNumber, DEFAULT_CASE_NUMBER));
-
-  return existingCase?.id ?? null;
-}
 
 /**
  * Search source types
@@ -178,124 +164,131 @@ Zwróć rankingi dla WSZYSTKICH dokumentów.`,
 }
 
 /**
+ * Factory function to create the RAG search tool with user context
  * Unified RAG search tool that can search both case documents and court rulings
+ * Case documents are user-scoped, court rulings are global
  */
-export const ragSearch = tool({
-  description: `Przeszukuj bazy wiedzy używając wyszukiwania semantycznego z rerankingiem LLM. Może przeszukiwać:
+export function createRagSearchTool(userId: string) {
+  return tool({
+    description: `Przeszukuj bazy wiedzy używając wyszukiwania semantycznego z rerankingiem LLM. Może przeszukiwać:
 - Dokumenty sprawy: pliki PDF i dokumenty przesłane do bieżącej sprawy/przestrzeni roboczej
 - Orzeczenia sądowe: baza orzeczeń i wyroków sądów administracyjnych
 
 Użyj tego narzędzia do znajdowania istotnych informacji do badań prawnych, analizy spraw lub odpowiadania na pytania dotyczące prawa administracyjnego.`,
-  inputSchema: z.object({
-    query: z
-      .string()
-      .describe("Zapytanie wyszukiwania do znalezienia istotnej treści"),
-    source: searchSourceSchema
-      .default("all")
-      .describe(
-        "Gdzie szukać: 'case_documents' dla przesłanych PDF-ów, 'court_rulings' dla orzeczeń sądowych, 'all' dla obu"
-      ),
-    caseId: z
-      .string()
-      .uuid()
-      .optional()
-      .describe(
-        "Opcjonalne ID sprawy do przeszukania. Jeśli nie podano, używa domyślnej sprawy."
-      ),
-    limit: z
-      .number()
-      .min(1)
-      .max(MAX_RESULTS_LIMIT)
-      .default(DEFAULT_RESULTS_LIMIT)
-      .describe("Maksymalna liczba wyników na źródło (domyślnie: 5)"),
-  }),
-  execute: async ({
-    query,
-    source = "all",
-    caseId,
-    limit = DEFAULT_RESULTS_LIMIT,
-  }) => {
-    try {
-      // Generate embedding for the query
-      const [queryEmbedding] = await embedTexts([query]);
+    inputSchema: z.object({
+      query: z
+        .string()
+        .describe("Zapytanie wyszukiwania do znalezienia istotnej treści"),
+      source: searchSourceSchema
+        .default("all")
+        .describe(
+          "Gdzie szukać: 'case_documents' dla przesłanych PDF-ów, 'court_rulings' dla orzeczeń sądowych, 'all' dla obu"
+        ),
+      caseId: z
+        .string()
+        .uuid()
+        .optional()
+        .describe(
+          "ID sprawy do przeszukania. Możesz użyć ID z wyników getSimilarCases aby przeszukać dokumenty podobnej sprawy. Jeśli nie podano, przeszukuje wszystkie dostępne dokumenty użytkownika."
+        ),
+      limit: z
+        .number()
+        .min(1)
+        .max(MAX_RESULTS_LIMIT)
+        .default(DEFAULT_RESULTS_LIMIT)
+        .describe("Maksymalna liczba wyników na źródło (domyślnie: 5)"),
+    }),
+    execute: async ({
+      query,
+      source = "all",
+      caseId,
+      limit = DEFAULT_RESULTS_LIMIT,
+    }) => {
+      try {
+        // Generate embedding for the query
+        const [queryEmbedding] = await embedTexts([query]);
 
-      if (!queryEmbedding) {
+        if (!queryEmbedding) {
+          return {
+            error: "Nie udało się wygenerować embeddingu dla zapytania",
+            results: [],
+          };
+        }
+
+        // Fetch more candidates for reranking
+        const candidateLimit = limit * RERANK_CANDIDATE_MULTIPLIER;
+        const candidates: SearchResult[] = [];
+
+        // Search case documents if requested
+        if (source === "case_documents" || source === "all") {
+          const caseDocResults = await searchCaseDocuments(
+            queryEmbedding,
+            caseId,
+            candidateLimit,
+            userId
+          );
+          candidates.push(...caseDocResults);
+        }
+
+        // Search court rulings if requested (global, not user-scoped)
+        if (source === "court_rulings" || source === "all") {
+          const rulingResults = await searchCourtRulings(
+            queryEmbedding,
+            candidateLimit
+          );
+          candidates.push(...rulingResults);
+        }
+
+        if (candidates.length === 0) {
+          return {
+            message: "Nie znaleziono istotnej treści dla tego zapytania",
+            results: [],
+          };
+        }
+
+        // Sort candidates by initial vector similarity
+        candidates.sort((a, b) => b.relevanceScore - a.relevanceScore);
+
+        // Take top candidates for reranking (limit total to avoid too long prompts)
+        const candidatesForReranking = candidates.slice(
+          0,
+          Math.min(candidates.length, candidateLimit)
+        );
+
+        // Rerank using LLM
+        const rerankedResults = await rerankWithLLM(
+          query,
+          candidatesForReranking
+        );
+
+        // Take the final top results after reranking
+        const finalLimit = source === "all" ? limit * 2 : limit;
+        const finalResults = rerankedResults.slice(0, finalLimit);
+
         return {
-          error: "Nie udało się wygenerować embeddingu dla zapytania",
+          message: `Znaleziono ${finalResults.length} trafny(ch) wynik(ów)`,
+          results: finalResults,
+        };
+      } catch (error) {
+        console.error("RAG search failed:", error);
+        return {
+          error: "Nie udało się wykonać wyszukiwania",
           results: [],
         };
       }
-
-      // Fetch more candidates for reranking
-      const candidateLimit = limit * RERANK_CANDIDATE_MULTIPLIER;
-      const candidates: SearchResult[] = [];
-
-      // Search case documents if requested
-      if (source === "case_documents" || source === "all") {
-        const caseDocResults = await searchCaseDocuments(
-          queryEmbedding,
-          caseId,
-          candidateLimit
-        );
-        candidates.push(...caseDocResults);
-      }
-
-      // Search court rulings if requested
-      if (source === "court_rulings" || source === "all") {
-        const rulingResults = await searchCourtRulings(
-          queryEmbedding,
-          candidateLimit
-        );
-        candidates.push(...rulingResults);
-      }
-
-      if (candidates.length === 0) {
-        return {
-          message: "Nie znaleziono istotnej treści dla tego zapytania",
-          results: [],
-        };
-      }
-
-      // Sort candidates by initial vector similarity
-      candidates.sort((a, b) => b.relevanceScore - a.relevanceScore);
-
-      // Take top candidates for reranking (limit total to avoid too long prompts)
-      const candidatesForReranking = candidates.slice(
-        0,
-        Math.min(candidates.length, candidateLimit)
-      );
-
-      // Rerank using LLM
-      const rerankedResults = await rerankWithLLM(
-        query,
-        candidatesForReranking
-      );
-
-      // Take the final top results after reranking
-      const finalLimit = source === "all" ? limit * 2 : limit;
-      const finalResults = rerankedResults.slice(0, finalLimit);
-
-      return {
-        message: `Znaleziono ${finalResults.length} trafny(ch) wynik(ów)`,
-        results: finalResults,
-      };
-    } catch (error) {
-      console.error("RAG search failed:", error);
-      return {
-        error: "Nie udało się wykonać wyszukiwania",
-        results: [],
-      };
-    }
-  },
-});
+    },
+  });
+}
 
 /**
  * Search case documents using vector similarity
+ * User-scoped: only searches cases belonging to the user (assigned to or created by)
  */
 async function searchCaseDocuments(
   queryEmbedding: number[],
   caseId: string | undefined,
-  limit: number
+  limit: number,
+  userId: string
 ): Promise<CaseDocumentResult[]> {
   // Build the similarity expression
   const similarity = sql<number>`1 - (${cosineDistance(documentChunk.embedding, queryEmbedding)})`;
@@ -303,20 +296,67 @@ async function searchCaseDocuments(
   // Build where conditions
   const conditions = [gt(similarity, SIMILARITY_THRESHOLD)];
 
-  // Filter by case if provided, otherwise use default case
-  const resolvedCaseId = caseId ?? (await getDefaultCaseId());
-  if (resolvedCaseId) {
-    // Get document IDs for this case
+  if (caseId) {
+    // If specific caseId provided, verify user has access to it
+    const [caseRecord] = await db
+      .select({ id: administrativeCase.id })
+      .from(administrativeCase)
+      .where(
+        and(
+          eq(administrativeCase.id, caseId),
+          or(
+            eq(administrativeCase.assignedToId, userId),
+            eq(administrativeCase.createdById, userId)
+          )
+        )
+      );
+
+    if (!caseRecord) {
+      // User doesn't have access to this case - return empty results silently
+      return [];
+    }
+
+    // Get document IDs for this specific case
     const caseDocuments = await db
       .select({ id: caseDocument.id })
       .from(caseDocument)
-      .where(eq(caseDocument.caseId, resolvedCaseId));
+      .where(eq(caseDocument.caseId, caseId));
 
     const documentIds = caseDocuments.map((d) => d.id);
     if (documentIds.length > 0) {
       conditions.push(inArray(documentChunk.documentId, documentIds));
     } else {
       // No documents in this case
+      return [];
+    }
+  } else {
+    // No specific case - search all documents from user's cases
+    const userCases = await db
+      .select({ id: administrativeCase.id })
+      .from(administrativeCase)
+      .where(
+        or(
+          eq(administrativeCase.assignedToId, userId),
+          eq(administrativeCase.createdById, userId)
+        )
+      );
+
+    if (userCases.length === 0) {
+      return [];
+    }
+
+    const userCaseIds = userCases.map((c) => c.id);
+
+    // Get document IDs for all user's cases
+    const userDocuments = await db
+      .select({ id: caseDocument.id })
+      .from(caseDocument)
+      .where(inArray(caseDocument.caseId, userCaseIds));
+
+    const documentIds = userDocuments.map((d) => d.id);
+    if (documentIds.length > 0) {
+      conditions.push(inArray(documentChunk.documentId, documentIds));
+    } else {
       return [];
     }
   }
