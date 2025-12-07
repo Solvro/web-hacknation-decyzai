@@ -233,7 +233,7 @@ async function enqueueRulingsForEmbedding(rulingIds: string[]) {
 
 (async () => {
   try {
-    const totalPages = 10;
+    const totalPages = 250_000;
     let totalSaved = 0;
 
     for (let page = 1; page <= totalPages; page++) {
