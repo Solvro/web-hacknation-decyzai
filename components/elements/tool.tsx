@@ -12,6 +12,7 @@ import {
   FileTextIcon,
   FolderSearchIcon,
   GavelIcon,
+  Trash2Icon,
   WrenchIcon,
   XCircleIcon,
 } from "lucide-react";
@@ -64,6 +65,10 @@ const getToolInfo = (type: ToolUIPart["type"]) => {
     "tool-finalizeDecision": {
       name: "Finalizacja decyzji",
       icon: <FileCheckIcon className="size-4 shrink-0 text-emerald-500" />,
+    },
+    "tool-removeDecision": {
+      name: "Usuwanie decyzji",
+      icon: <Trash2Icon className="size-4 shrink-0 text-red-500" />,
     },
     "tool-getSimilarCases": {
       name: "Wyszukiwanie podobnych spraw",

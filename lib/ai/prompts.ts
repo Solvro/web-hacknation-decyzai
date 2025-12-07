@@ -1,4 +1,5 @@
 import type { geolocation } from "@vercel/functions";
+import type { Decision } from "@/features/decisions/db";
 
 export const artifactsPrompt = `
 ## Generowanie decyzji administracyjnych
@@ -143,12 +144,14 @@ const getCaseSummaryPrompt = (
   const urgencyInfo =
     daysUntilDeadline !== null
       ? daysUntilDeadline < 0
-        ? `\n- **UWAGA:** Termin załatwienia sprawy MINĄŁ ${Math.abs(daysUntilDeadline)} dni temu!`
+        ? `\n- **UWAGA:** Termin załatwienia sprawy MINĄŁ ${Math.abs(
+            daysUntilDeadline
+          )} dni temu!`
         : daysUntilDeadline <= 3
-          ? `\n- **PILNE:** Do terminu załatwienia sprawy pozostało tylko ${daysUntilDeadline} dni!`
-          : daysUntilDeadline <= 7
-            ? `\n- **Uwaga:** Do terminu załatwienia sprawy pozostało ${daysUntilDeadline} dni.`
-            : ""
+        ? `\n- **PILNE:** Do terminu załatwienia sprawy pozostało tylko ${daysUntilDeadline} dni!`
+        : daysUntilDeadline <= 7
+        ? `\n- **Uwaga:** Do terminu załatwienia sprawy pozostało ${daysUntilDeadline} dni.`
+        : ""
       : "";
 
   return `
@@ -169,6 +172,38 @@ ${caseSummary}
 Jeśli użytkownik poprosi o zmianę terminu załatwienia sprawy lub jeśli uznasz że termin powinien zostać zmieniony (np. z powodu złożoności sprawy), użyj narzędzia \`setDeadline\` aby ustawić nowy termin.`;
 };
 
+/**
+ * Generate prompt section with existing decisions for the case
+ */
+const getCaseDecisionsPrompt = (decisions: Decision[]) => {
+  if (!decisions || decisions.length === 0) {
+    return "";
+  }
+
+  const decisionsInfo = decisions
+    .map((d, index) => {
+      return `
+#### Decyzja ${index + 1}:
+- **ID:** ${d.id}
+- **Znak:** ${d.znak}
+- **Data decyzji:** ${d.dataDecyzji}
+- **Sentencja:** ${d.sentencja}
+- **Strona:** ${d.strona}
+- **Organ I instancji:** ${d.organPierwszejInstancji}
+- **Data utworzenia:** ${d.createdAt.toLocaleDateString("pl-PL")}`;
+    })
+    .join("\n");
+
+  return `
+
+### Istniejące sfinalizowane decyzje w tej sprawie:
+
+Poniżej znajdują się decyzje już wydane w ramach tej sprawy. Jeśli użytkownik chce zmienić którąś z nich, musisz najpierw użyć narzędzia \`removeDecision\` z odpowiednim ID decyzji, a następnie \`createDecision\` aby wygenerować nowy draft.
+${decisionsInfo}
+
+**WAŻNE:** Aby zmodyfikować istniejącą sfinalizowaną decyzję, użyj \`removeDecision\` z ID decyzji powyżej, a następnie \`createDecision\` do wygenerowania nowej wersji. Jeżeli decyzja jest na liscie wyżej to znaczy że jest sfinalizowana.`;
+};
+
 const getRequestPromptFromHints = (requestHints: RequestHints) => `\
 Informacje o pochodzeniu żądania użytkownika:
 - szerokość geograficzna: ${requestHints.latitude}
@@ -183,12 +218,14 @@ export const systemPrompt = ({
   caseId,
   caseStatus,
   caseDeadline,
+  caseDecisions = [],
 }: {
   requestHints: RequestHints;
   caseSummary?: string | null;
   caseId?: string;
   caseStatus?: string;
   caseDeadline?: Date | null;
+  caseDecisions?: Decision[];
 }) => {
   const requestPrompt = getRequestPromptFromHints(requestHints);
   const caseSummaryPrompt = getCaseSummaryPrompt(
@@ -197,8 +234,9 @@ export const systemPrompt = ({
     caseStatus,
     caseDeadline
   );
+  const decisionsPrompt = getCaseDecisionsPrompt(caseDecisions);
 
-  return `${regularPrompt}${caseSummaryPrompt}\n\n${requestPrompt}\n\n${artifactsPrompt}`;
+  return `${regularPrompt}${caseSummaryPrompt}${decisionsPrompt}\n\n${requestPrompt}\n\n${artifactsPrompt}`;
 };
 
 export const titlePrompt = `\n

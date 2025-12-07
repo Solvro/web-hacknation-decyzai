@@ -647,6 +647,70 @@ const PurePreviewMessage = ({
               );
             }
 
+            // Handle removeDecision tool
+            if (type === ("tool-removeDecision" as typeof type)) {
+              const toolPart = part as unknown as {
+                toolCallId: string;
+                state: "input-available" | "output-available" | "output-error";
+                input?: {
+                  decisionId: string;
+                  reason?: string;
+                };
+                output?: {
+                  success?: boolean;
+                  removedDecisionId?: string;
+                  removedDecisionZnak?: string;
+                  caseStatusUpdated?: boolean;
+                  message?: string;
+                  error?: string;
+                };
+              };
+
+              return (
+                <Tool defaultOpen={false} key={toolPart.toolCallId}>
+                  <ToolHeader
+                    state={toolPart.state}
+                    type={"tool-removeDecision" as any}
+                  />
+                  <ToolContent>
+                    {toolPart.state === "input-available" && toolPart.input && (
+                      <ToolInput input={toolPart.input} />
+                    )}
+                    {toolPart.state === "output-available" && (
+                      <ToolOutput
+                        errorText={toolPart.output?.error}
+                        output={
+                          toolPart.output?.success ? (
+                            <div className="space-y-2">
+                              <div className="font-medium text-red-600">
+                                Decyzja została usunięta
+                              </div>
+                              <div className="text-muted-foreground text-sm">
+                                <div>
+                                  Znak: {toolPart.output.removedDecisionZnak}
+                                </div>
+                                {toolPart.input?.reason && (
+                                  <div className="mt-1 italic">
+                                    Powód: {toolPart.input.reason}
+                                  </div>
+                                )}
+                              </div>
+                              {toolPart.output.caseStatusUpdated && (
+                                <div className="mt-2 rounded bg-amber-100 p-2 font-medium text-amber-700 text-sm dark:bg-amber-900/30 dark:text-amber-400">
+                                  Status sprawy zmieniony na &quot;do
+                                  rozstrzygnięcia&quot;
+                                </div>
+                              )}
+                            </div>
+                          ) : null
+                        }
+                      />
+                    )}
+                  </ToolContent>
+                </Tool>
+              );
+            }
+
             return null;
           })}
 

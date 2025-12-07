@@ -5,7 +5,7 @@ import { db } from "@/lib/db/drizzle";
 import { type Decision, decision } from "./db";
 
 /**
- * Get decision by case ID
+ * Get decision by case ID (returns first/only decision)
  */
 export async function getDecisionByCaseId(
   caseId: string
@@ -17,6 +17,13 @@ export async function getDecisionByCaseId(
     .limit(1);
 
   return result ?? null;
+}
+
+/**
+ * Get all decisions for a case ID
+ */
+export function getDecisionsByCaseId(caseId: string): Promise<Decision[]> {
+  return db.select().from(decision).where(eq(decision.caseId, caseId));
 }
 
 /**

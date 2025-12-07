@@ -19,6 +19,8 @@ import { fetchModels } from "tokenlens/fetch";
 import { getUsage } from "tokenlens/helpers";
 import { auth, type UserType } from "@/app/(auth)/auth";
 import { getCaseById } from "@/features/cases/queries";
+import { getDecisionsByCaseId } from "@/features/decisions/api";
+import type { Decision } from "@/features/decisions/db";
 import {
   anonymizeMessages,
   createDeanonymizeUIMessageTransform,
@@ -255,12 +257,16 @@ export async function POST(request: Request) {
     let caseSummary: string | null = null;
     let caseStatus: string | undefined;
     let caseDeadline: Date | null = null;
+    let caseDecisions: Decision[] = [];
     if (caseId) {
       try {
         const caseRecord = await getCaseById(caseId);
         caseSummary = caseRecord?.aiSummary ?? null;
         caseStatus = caseRecord?.status;
         caseDeadline = caseRecord?.deadlineAt ?? null;
+
+        // Fetch existing decisions for this case
+        caseDecisions = await getDecisionsByCaseId(caseId);
       } catch (error) {
         console.warn(
           `Failed to fetch case summary for caseId ${caseId}:`,
@@ -318,6 +324,7 @@ export async function POST(request: Request) {
             caseId,
             caseStatus,
             caseDeadline,
+            caseDecisions,
           }),
           messages: convertToModelMessages(anonymizedMessages),
           stopWhen: stepCountIs(5),
