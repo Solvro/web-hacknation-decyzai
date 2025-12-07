@@ -325,7 +325,9 @@ export function Weather({
 
   const location =
     weatherAtLocation.cityName ||
-    `${weatherAtLocation.latitude?.toFixed(1)}°, ${weatherAtLocation.longitude?.toFixed(1)}°`;
+    `${weatherAtLocation.latitude?.toFixed(
+      1
+    )}°, ${weatherAtLocation.longitude?.toFixed(1)}°`;
 
   return (
     <div
