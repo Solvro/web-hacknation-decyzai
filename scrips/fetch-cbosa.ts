@@ -287,7 +287,7 @@ async function getRulingData(url: string): Promise<CourtRuling | null> {
 
     const html = await response.text();
     const parseStartTime = Date.now();
-    logger.info(`html: ${html}`);
+    logger.success(`html: ${html}`);
     const parsedData = parseRulingHtml(html);
 
     const parseDuration = Date.now() - parseStartTime;
