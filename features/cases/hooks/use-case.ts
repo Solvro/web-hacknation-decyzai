@@ -20,5 +20,6 @@ export function useCase(id: string | undefined) {
       return fetchCase(id);
     },
     enabled: !!id,
+    refetchInterval: 3000,
   });
 }

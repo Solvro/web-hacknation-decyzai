@@ -20,5 +20,6 @@ export function useCaseChat(caseId: string | undefined) {
       return fetchCaseChat(caseId);
     },
     enabled: !!caseId,
+    refetchInterval: 3000,
   });
 }

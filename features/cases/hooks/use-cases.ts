@@ -14,5 +14,6 @@ export function useCases(query?: Partial<GetCasesQuery>) {
   return useQuery<CasesListResponse, Error>({
     queryKey: [CASES_QUERY_KEY, query],
     queryFn: () => fetchCases(query),
+    refetchInterval: 3000,
   });
 }

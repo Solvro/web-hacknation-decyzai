@@ -10,7 +10,10 @@ export const CASE_DECISION_QUERY_KEY = "case-decision";
 export function useCaseDecision(caseId: string | undefined) {
   const { data, error, isLoading, mutate } = useSWR<Decision | null>(
     caseId ? `/api/decisions?caseId=${caseId}` : null,
-    fetcher
+    fetcher,
+    {
+      refreshInterval: 3000,
+    }
   );
 
   return {
