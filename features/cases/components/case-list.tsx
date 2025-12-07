@@ -1,6 +1,6 @@
 "use client";
 
-import { PencilIcon } from "lucide-react";
+import { PencilIcon, TrashIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -85,7 +85,9 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
           <tbody className="divide-y divide-border">
             {cases.map((caseItem, index) => (
               <tr
-                className={`group cursor-pointer transition-colors hover:bg-accent/10 ${index % 2 === 1 ? "bg-amber-50/30" : ""}`}
+                className={`group cursor-pointer transition-colors hover:bg-accent/10 ${
+                  index % 2 === 1 ? "bg-amber-50/30" : ""
+                }`}
                 key={caseItem.id}
                 onClick={() => router.push(`/cases/${caseItem.id}`)}
               >
@@ -101,14 +103,18 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
                 </td>
                 <td className="border-border border-r bg-amber-50/20 px-3 py-2.5">
                   <span
-                    className={`font-medium text-sm ${getStatusColor(caseItem.status)}`}
+                    className={`font-medium text-sm ${getStatusColor(
+                      caseItem.status
+                    )}`}
                   >
                     {STATUS_LABELS[caseItem.status] ?? caseItem.status}
                   </span>
                 </td>
                 <td className="border-border border-r px-3 py-2.5">
                   <span
-                    className={`font-medium text-sm ${getPriorityColor(caseItem.priority)}`}
+                    className={`font-medium text-sm ${getPriorityColor(
+                      caseItem.priority
+                    )}`}
                   >
                     {PRIORITY_LABELS[caseItem.priority] ?? caseItem.priority}
                   </span>
@@ -140,7 +146,7 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
                       size="sm"
                       variant="ghost"
                     >
-                      Usuń
+                      <TrashIcon className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </td>
