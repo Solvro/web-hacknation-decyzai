@@ -349,6 +349,96 @@ const PurePreviewMessage = ({
               );
             }
 
+            if (type === ("tool-getSimilarCases" as typeof type)) {
+              const toolPart = part as unknown as {
+                toolCallId: string;
+                state: "input-available" | "output-available" | "output-error";
+                input?: {
+                  query: string;
+                  excludeCaseId?: string;
+                  limit?: number;
+                };
+                output?: {
+                  message?: string;
+                  error?: string;
+                  results?: Array<{
+                    id: string;
+                    caseNumber: string;
+                    title: string;
+                    type: string;
+                    status: string;
+                    priority: string;
+                    summary: string;
+                    receivedAt: string;
+                    deadlineAt: string;
+                    relevanceScore: string;
+                  }>;
+                };
+              };
+
+              return (
+                <Tool defaultOpen={false} key={toolPart.toolCallId}>
+                  <ToolHeader
+                    state={toolPart.state}
+                    type={"tool-getSimilarCases" as any}
+                  />
+                  <ToolContent>
+                    {toolPart.state === "input-available" && toolPart.input && (
+                      <ToolInput input={toolPart.input} />
+                    )}
+                    {toolPart.state === "output-available" && (
+                      <ToolOutput
+                        errorText={toolPart.output?.error}
+                        output={
+                          toolPart.output?.results &&
+                          toolPart.output.results.length > 0 ? (
+                            <div className="space-y-2">
+                              <p className="text-muted-foreground text-sm">
+                                {toolPart.output.message}
+                              </p>
+                              {toolPart.output.results.map((caseItem) => (
+                                <div
+                                  className="rounded border p-2 text-sm"
+                                  key={caseItem.id}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <div className="font-medium">
+                                      {caseItem.caseNumber}
+                                    </div>
+                                    <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-indigo-700 text-xs dark:bg-indigo-900 dark:text-indigo-300">
+                                      {caseItem.relevanceScore}
+                                    </span>
+                                  </div>
+                                  <div className="mt-1 text-muted-foreground">
+                                    {caseItem.title}
+                                  </div>
+                                  <div className="mt-1 line-clamp-2 text-muted-foreground text-xs">
+                                    {caseItem.summary}
+                                  </div>
+                                  <div className="mt-1 flex gap-2 text-muted-foreground text-xs">
+                                    <span>Typ: {caseItem.type}</span>
+                                    <span>Status: {caseItem.status}</span>
+                                    <span>
+                                      Otrzymano: {caseItem.receivedAt}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-muted-foreground text-sm">
+                              {toolPart.output?.message ||
+                                "Nie znaleziono podobnych spraw"}
+                            </div>
+                          )
+                        }
+                      />
+                    )}
+                  </ToolContent>
+                </Tool>
+              );
+            }
+
             // Handle createDecision tool
             if (type === ("tool-createDecision" as typeof type)) {
               const toolPart = part as unknown as {

@@ -9,6 +9,7 @@ import {
   FileCheckIcon,
   FileSearchIcon,
   FileTextIcon,
+  FolderSearchIcon,
   GavelIcon,
   WrenchIcon,
   XCircleIcon,
@@ -62,6 +63,10 @@ const getToolInfo = (type: ToolUIPart["type"]) => {
     "tool-finalizeDecision": {
       name: "Finalizacja decyzji",
       icon: <FileCheckIcon className="size-4 shrink-0 text-emerald-500" />,
+    },
+    "tool-getSimilarCases": {
+      name: "Wyszukiwanie podobnych spraw",
+      icon: <FolderSearchIcon className="size-4 shrink-0 text-indigo-500" />,
     },
   };
 
