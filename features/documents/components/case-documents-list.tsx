@@ -207,7 +207,7 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
       case "completed":
         return "bg-green-500/10 text-green-700 dark:text-green-400";
       case "processing":
-        return "bg-blue-500/10 text-blue-700 dark:text-blue-400";
+        return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
       case "failed":
         return "bg-red-500/10 text-red-700 dark:text-red-400";
       default:

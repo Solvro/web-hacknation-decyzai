@@ -122,17 +122,12 @@ const PurePreviewMessage = ({
                   <div key={key}>
                     <MessageContent
                       className={cn({
-                        "w-fit break-words rounded-2xl px-3 py-2 text-right text-white":
+                        "w-fit break-words rounded-2xl bg-emerald-600 px-3 py-2 text-right text-white":
                           message.role === "user",
                         "bg-transparent px-0 py-0 text-left":
                           message.role === "assistant",
                       })}
                       data-testid="message-content"
-                      style={
-                        message.role === "user"
-                          ? { backgroundColor: "#006cff" }
-                          : undefined
-                      }
                     >
                       <Response>{sanitizeText(part.text)}</Response>
                     </MessageContent>
@@ -226,7 +221,7 @@ const PurePreviewMessage = ({
                                           ⚖️{" "}
                                           {result.sourceUrl ? (
                                             <a
-                                              className="text-blue-600 hover:underline dark:text-blue-400"
+                                              className="text-emerald-600 hover:underline dark:text-emerald-400"
                                               href={result.sourceUrl}
                                               rel="noopener noreferrer"
                                               target="_blank"
@@ -607,7 +602,7 @@ const PurePreviewMessage = ({
                         output={
                           toolPart.output?.success ? (
                             <div className="space-y-2">
-                              <div className="font-medium text-red-600">
+                              <div className="font-medium text-emerald-600">
                                 Termin sprawy został zaktualizowany
                               </div>
                               <div className="text-muted-foreground text-sm">
@@ -670,7 +665,7 @@ const PurePreviewMessage = ({
                         output={
                           toolPart.output?.success ? (
                             <div className="space-y-2">
-                              <div className="font-medium text-red-600">
+                              <div className="font-medium text-emerald-600">
                                 Decyzja została usunięta
                               </div>
                               <div className="text-muted-foreground text-sm">
@@ -684,7 +679,7 @@ const PurePreviewMessage = ({
                                 )}
                               </div>
                               {toolPart.output.caseStatusUpdated && (
-                                <div className="mt-2 rounded bg-red-100 p-2 font-medium text-red-700 text-sm dark:bg-red-900/30 dark:text-red-400">
+                                <div className="mt-2 rounded bg-emerald-100 p-2 font-medium text-emerald-700 text-sm dark:bg-emerald-900/30 dark:text-emerald-400">
                                   Status sprawy zmieniony na &quot;do
                                   rozstrzygnięcia&quot;
                                 </div>
