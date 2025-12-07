@@ -7,12 +7,14 @@ export function AuthForm({
   action,
   children,
   defaultEmail = "",
+  defaultPassword = "",
 }: {
   action: NonNullable<
     string | ((formData: FormData) => void | Promise<void>) | undefined
   >;
   children: React.ReactNode;
   defaultEmail?: string;
+  defaultPassword?: string;
 }) {
   return (
     <Form action={action} className="flex flex-col gap-4 px-4 sm:px-16">
@@ -47,6 +49,7 @@ export function AuthForm({
 
         <Input
           className="bg-muted text-md md:text-sm"
+          defaultValue={defaultPassword}
           id="password"
           name="password"
           required

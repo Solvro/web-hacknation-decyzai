@@ -10,10 +10,13 @@ import { SubmitButton } from "@/components/submit-button";
 import { toast } from "@/components/toast";
 import { type LoginActionState, login } from "../actions";
 
+const DEMO_EMAIL = "demo@demo.com";
+const DEMO_PASSWORD = "DemoPass123!";
+
 export default function Page() {
   const router = useRouter();
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(DEMO_EMAIL);
   const [isSuccessful, setIsSuccessful] = useState(false);
 
   const [state, formAction] = useActionState<LoginActionState, FormData>(
@@ -60,7 +63,11 @@ export default function Page() {
             Użyj swojego adresu email i hasła, aby się zalogować
           </p>
         </div>
-        <AuthForm action={handleSubmit} defaultEmail={email}>
+        <AuthForm
+          action={handleSubmit}
+          defaultEmail={email}
+          defaultPassword={DEMO_PASSWORD}
+        >
           <SubmitButton isSuccessful={isSuccessful}>Zaloguj się</SubmitButton>
           <p className="mt-4 text-center text-gray-600 text-sm dark:text-zinc-400">
             {"Nie masz konta? "}
@@ -70,7 +77,6 @@ export default function Page() {
             >
               Zarejestruj się
             </Link>
-            {" for free."}
           </p>
         </AuthForm>
       </div>
