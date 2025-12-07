@@ -29,7 +29,10 @@ export const casePrioritySchema = z.enum([
 
 // Create case schema
 export const createCaseSchema = z.object({
-  caseNumber: z.string().max(50, "Case number too long").optional(),
+  caseNumber: z
+    .string()
+    .min(1, "Case number is required")
+    .max(50, "Case number too long"),
   title: z.string().min(1, "Title is required").max(500, "Title too long"),
   description: z.string().max(5000, "Description too long").optional(),
   type: caseTypeSchema.optional().default("inne"),
@@ -46,6 +49,7 @@ export type CreateCaseRequest = z.infer<typeof createCaseSchema>;
 
 // Update case schema
 export const updateCaseSchema = z.object({
+  caseNumber: z.string().max(50).optional(),
   title: z.string().min(1).max(500).optional(),
   description: z.string().max(5000).nullable().optional(),
   type: caseTypeSchema.optional(),

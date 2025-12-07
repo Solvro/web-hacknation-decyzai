@@ -23,9 +23,8 @@ export const createCaseFormSchema = z.object({
   priority: casePrioritySchema,
   caseNumber: z
     .string()
-    .max(50, "Numer sprawy może mieć maksymalnie 50 znaków")
-    .optional()
-    .or(z.literal("")),
+    .min(1, "Numer sprawy jest wymagany")
+    .max(50, "Numer sprawy może mieć maksymalnie 50 znaków"),
   deadlineAt: z.string().optional().or(z.literal("")),
 });
 

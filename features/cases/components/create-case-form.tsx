@@ -15,7 +15,6 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -60,7 +59,7 @@ export function CreateCaseForm({ onSuccess }: CreateCaseFormProps) {
       type: formData.type,
       status: "nowa",
       priority: formData.priority,
-      caseNumber: formData.caseNumber || undefined,
+      caseNumber: formData.caseNumber,
       deadlineAt: formData.deadlineAt
         ? new Date(formData.deadlineAt)
         : undefined,
@@ -94,6 +93,20 @@ export function CreateCaseForm({ onSuccess }: CreateCaseFormProps) {
               )}
             />
 
+            <FormField
+              control={form.control}
+              name="caseNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Numer sprawy *</FormLabel>
+                  <FormControl>
+                    <Input placeholder="np. MSIT/2025/00001" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             {!isFormExpanded && (
               <Button
                 onClick={() => setIsFormExpanded(true)}
@@ -106,23 +119,6 @@ export function CreateCaseForm({ onSuccess }: CreateCaseFormProps) {
 
             {isFormExpanded && (
               <>
-                <FormField
-                  control={form.control}
-                  name="caseNumber"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Numer sprawy</FormLabel>
-                      <FormControl>
-                        <Input placeholder="np. MSIT/2025/00001" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        Opcjonalnie - zostanie wygenerowany automatycznie
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
                 <FormField
                   control={form.control}
                   name="description"

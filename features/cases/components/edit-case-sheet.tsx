@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -56,9 +55,8 @@ const caseFormSchema = z.object({
     .or(z.literal("")),
   caseNumber: z
     .string()
-    .max(100, "Numer sprawy może mieć maksymalnie 100 znaków")
-    .optional()
-    .or(z.literal("")),
+    .min(1, "Numer sprawy jest wymagany")
+    .max(100, "Numer sprawy może mieć maksymalnie 100 znaków"),
   type: caseTypeSchema,
   status: caseStatusSchema,
   priority: casePrioritySchema,
@@ -129,6 +127,7 @@ export function EditCaseSheet({
         await updateCase.mutateAsync({
           id: caseItem.id,
           data: {
+            caseNumber: data.caseNumber || undefined,
             title: data.title,
             description: data.description || null,
             type: data.type,
@@ -142,7 +141,7 @@ export function EditCaseSheet({
         await createCase.mutateAsync({
           title: data.title,
           description: data.description || undefined,
-          caseNumber: data.caseNumber || undefined,
+          caseNumber: data.caseNumber,
           type: data.type,
           status: data.status,
           priority: data.priority,
@@ -194,24 +193,19 @@ export function EditCaseSheet({
               )}
             />
 
-            {!isEditing && (
-              <FormField
-                control={form.control}
-                name="caseNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Numer sprawy</FormLabel>
-                    <FormControl>
-                      <Input placeholder="np. MSIT/2025/00001" {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Opcjonalnie - zostanie wygenerowany automatycznie
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
+            <FormField
+              control={form.control}
+              name="caseNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Numer sprawy *</FormLabel>
+                  <FormControl>
+                    <Input placeholder="np. MSIT/2025/00001" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
