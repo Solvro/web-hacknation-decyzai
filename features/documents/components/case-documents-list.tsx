@@ -234,9 +234,7 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h4 className="truncate font-normal">
-              {document.title.split(")").at(-1)?.trim()}
-            </h4>
+            <h4 className="truncate font-normal">{document.title}</h4>
           </div>
           <Button
             className="h-8 w-8 text-muted-foreground"
@@ -271,37 +269,40 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
           )}
         </div>
 
-        {document.aiSummary && (
-          <>
-            <button
-              className="mt-2 flex w-full items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowAiSummary(true);
-              }}
-              type="button"
-            >
-              <InfoIcon className="h-4 w-4" />
-              <span>Analiza AI</span>
-            </button>
+        <button
+          className="mt-2 flex w-full items-center gap-1 text-muted-foreground text-sm hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-muted-foreground"
+          disabled={!document.aiSummary}
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowAiSummary(true);
+          }}
+          type="button"
+        >
+          {document.aiSummary ? (
+            <InfoIcon className="h-4 w-4" />
+          ) : (
+            <Loader2Icon className="h-4 w-4 animate-spin" />
+          )}
+          <span>Analiza AI</span>
+        </button>
 
-            <Dialog onOpenChange={setShowAiSummary} open={showAiSummary}>
-              <DialogContent
-                className="flex max-h-[80vh] max-w-2xl flex-col p-0"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <DialogHeader className="sticky top-0 border-b bg-background p-6">
-                  <DialogTitle>Analiza AI dokumentu</DialogTitle>
-                  <DialogDescription>{document.fileName}</DialogDescription>
-                </DialogHeader>
-                <div className="overflow-y-auto px-6 pb-6">
-                  <div className="prose prose-sm max-w-none">
-                    <Response>{document.aiSummary}</Response>
-                  </div>
+        {document.aiSummary && (
+          <Dialog onOpenChange={setShowAiSummary} open={showAiSummary}>
+            <DialogContent
+              className="flex max-h-[80vh] max-w-2xl flex-col p-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <DialogHeader className="sticky top-0 border-b bg-background p-6">
+                <DialogTitle>Analiza AI dokumentu</DialogTitle>
+                <DialogDescription>{document.fileName}</DialogDescription>
+              </DialogHeader>
+              <div className="overflow-y-auto px-6 pb-6">
+                <div className="prose prose-sm max-w-none">
+                  <Response>{document.aiSummary}</Response>
                 </div>
-              </DialogContent>
-            </Dialog>
-          </>
+              </div>
+            </DialogContent>
+          </Dialog>
         )}
       </div>
     </div>
