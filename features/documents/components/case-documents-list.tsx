@@ -202,19 +202,6 @@ interface DocumentItemProps {
 function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
   const [showAiSummary, setShowAiSummary] = useState(false);
 
-  const formatDate = (date: Date | null | undefined) => {
-    if (!date) {
-      return "—";
-    }
-    return new Date(date).toLocaleDateString("pl-PL", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
   const getProcessingStatusColor = (status: string | null) => {
     switch (status) {
       case "completed":
@@ -247,12 +234,9 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h4 className="truncate font-normal">{document.title}</h4>
-            {document.fileName && (
-              <p className="truncate text-muted-foreground text-sm">
-                {document.fileName}
-              </p>
-            )}
+            <h4 className="truncate font-normal">
+              {document.title.split(")").at(-1)?.trim()}
+            </h4>
           </div>
           <Button
             className="h-8 w-8 text-muted-foreground"
@@ -278,16 +262,13 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
           </Badge>
           {document.processingStatus && (
             <Badge
-              className={`text-xs ${getProcessingStatusColor(document.processingStatus)}`}
+              className={`text-xs ${getProcessingStatusColor(
+                document.processingStatus
+              )}`}
             >
               {PROCESSING_STATUS_LABELS[document.processingStatus]}
             </Badge>
           )}
-        </div>
-
-        <div className="mt-2 text-muted-foreground text-xs">
-          <div>Dodano: {formatDate(document.createdAt)}</div>
-          {document.pageCount && <div>Strony: {document.pageCount}</div>}
         </div>
 
         {document.aiSummary && (
