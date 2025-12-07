@@ -30,7 +30,7 @@ export function CaseTopBar() {
 
   if (!caseItem) {
     return (
-      <header className="flex h-20 shrink-0 items-center gap-4 border-b px-6 pt-4">
+      <header className="flex h-16 shrink-0 items-center gap-4 border-b px-6">
         <div className="h-5 w-32 animate-pulse rounded bg-muted" />
         <div className="h-5 w-48 animate-pulse rounded bg-muted" />
       </header>
@@ -41,7 +41,7 @@ export function CaseTopBar() {
     STATUS_COLORS[caseItem.status] ?? "bg-gray-100 text-gray-800";
 
   return (
-    <header className="flex h-20 shrink-0 items-center gap-4 border-b px-6 pt-4">
+    <header className="flex h-16 shrink-0 items-center gap-4 border-b px-6">
       <div className="flex flex-1 items-center gap-4 overflow-hidden">
         <span className="shrink-0 font-medium text-muted-foreground">
           {caseItem.caseNumber}

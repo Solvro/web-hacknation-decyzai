@@ -67,7 +67,7 @@ export function CaseDetailSidebar({ user }: { user: User | undefined }) {
   };
 
   return (
-    <Sidebar className="h-screen border-r pt-4" collapsible="none">
+    <Sidebar className="h-screen border-r" collapsible="none">
       <SidebarHeader>
         <SidebarMenu>
           <div className="flex flex-col gap-2">
