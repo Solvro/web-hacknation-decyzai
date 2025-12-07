@@ -257,7 +257,7 @@ function parseRulingList(html: string): RulingListItem[] {
 
   // Log parsing issues if any
   if (parsingIssues.length > 0) {
-    logger.warn(`Ruling list parsing issues:`, {
+    logger.warn("Ruling list parsing issues:", {
       totalTables: tables.length,
       validRulings: rulings.length,
       issues: parsingIssues.slice(0, 5), // Limit to first 5 issues
@@ -390,7 +390,7 @@ async function saveRulingsToDatabase(
   }));
 
   // Validate data before insertion
-  const validationErrors = [];
+  const validationErrors: string[] = [];
   for (let i = 0; i < insertData.length; i++) {
     const ruling = insertData[i];
     if (!ruling.signature) {
@@ -402,7 +402,7 @@ async function saveRulingsToDatabase(
   }
 
   if (validationErrors.length > 0) {
-    logger.warn(`Data validation issues found:`, { validationErrors });
+    logger.warn("Data validation issues found:", { validationErrors });
   }
 
   try {
@@ -430,7 +430,7 @@ async function saveRulingsToDatabase(
     return inserted.map((r) => r.id);
   } catch (error) {
     const duration = Date.now() - startTime;
-    logger.error(`Failed to save rulings to database`, error, {
+    logger.error("Failed to save rulings to database", error, {
       durationMs: duration,
       rulingCount: rulings.length,
       sampleRulings: rulings.slice(0, 2).map((r) => ({
@@ -470,7 +470,7 @@ async function enqueueRulingsForEmbedding(rulingIds: string[]) {
         logger.progress(
           successCount + failureCount,
           rulingIds.length,
-          `Enqueuing rulings for embedding`,
+          "Enqueuing rulings for embedding",
           {
             successCount,
             failureCount,
@@ -630,7 +630,7 @@ async function enqueueRulingsForEmbedding(rulingIds: string[]) {
 
         const pageDuration = Date.now() - pageStartTime;
 
-        logger.progress(page, totalPages, `Overall progress`, {
+        logger.progress(page, totalPages, "Overall progress", {
           page,
           rulingsOnThisPage: validRulings.length,
           totalSaved,
@@ -674,8 +674,8 @@ async function enqueueRulingsForEmbedding(rulingIds: string[]) {
       pagesWithErrors,
       totalRulingsSaved: totalSaved,
       totalDurationMs: totalDuration,
-      totalDurationHuman: `${Math.floor(totalDuration / 3600000)}h ${Math.floor(
-        (totalDuration % 3600000) / 60000
+      totalDurationHuman: `${Math.floor(totalDuration / 3_600_000)}h ${Math.floor(
+        (totalDuration % 3_600_000) / 60_000
       )}m`,
       avgRulingsPerPage,
       rulingsPerSecond,
@@ -692,7 +692,7 @@ async function enqueueRulingsForEmbedding(rulingIds: string[]) {
     const totalDuration = Date.now() - scriptStartTime;
     logger.error("Critical error in main execution - script failed", error, {
       totalDurationMs: totalDuration,
-      scriptUptime: `${Math.floor(totalDuration / 60000)} minutes`,
+      scriptUptime: `${Math.floor(totalDuration / 60_000)} minutes`,
     });
     await client.end();
     process.exit(1);

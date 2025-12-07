@@ -58,7 +58,7 @@ export function CalendarDay({
             <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
           )}
           {hasUrgent && !hasOverdue && (
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
           )}
           {!hasOverdue && !hasUrgent && (
             <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />

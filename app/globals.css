@@ -13,67 +13,68 @@
 
 /* define design tokens (light mode) */
 :root {
-  /* Legal Document Aesthetic - sepia ink on aged paper */
-  --background: #fffbf5;
-  --foreground: #1c1410;
-  --card: #fffdfb;
-  --card-foreground: #1c1410;
-  --popover: #fffdfb;
-  --popover-foreground: #1c1410;
-  --primary: #2d1f16;
-  --primary-foreground: #fffdfb;
-  --secondary: #6b5744;
-  --secondary-foreground: #fffdfb;
-  --muted: #fef6e8;
-  --muted-foreground: #5a5248;
-  --accent: #9d7e5f;
-  --accent-foreground: #fffdfb;
-  --destructive: #8b2e1f;
-  --destructive-foreground: #fffdfb;
-  --border: #f5e6d3;
-  --input: #fef9f0;
-  --ring: #2d1f16;
-  --chart-1: #2d1f16;
-  --chart-2: #6b5744;
-  --chart-3: #9d7e5f;
-  --chart-4: #5a5248;
-  --chart-5: #8b2e1f;
-  --sidebar-background: #fffbf5;
-  --sidebar-foreground: #1c1410;
-  --sidebar-primary: #2d1f16;
-  --sidebar-primary-foreground: #fffdfb;
-  --sidebar-accent: #fef6e8;
-  --sidebar-accent-foreground: #1c1410;
-  --sidebar-border: #f5e6d3;
-  --sidebar-ring: #2d1f16;
-  /* minimal radius for sharp legal aesthetic */
-  --radius: 0.125rem;
-  --sidebar: #f2ede6;
-  /* Distinctive typography - Work Sans for body, EB Garamond for headings */
-  --font-sans: "Work Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "Work Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --font-display: "EB Garamond", "Hoefler Text", "Times New Roman", serif;
-  --shadow-color: 29 20 16;
+  /* Neon Pop - clean white with electric accents */
+  --background: #ffffff;
+  --foreground: #0a0e12;
+  --card: #fafbfc;
+  --card-foreground: #0a0e12;
+  --popover: #ffffff;
+  --popover-foreground: #0a0e12;
+  --primary: #dc2626;
+  --primary-foreground: #ffffff;
+  --secondary: #dc2626;
+  --secondary-foreground: #ffffff;
+  --muted: #f6f8fa;
+  --muted-foreground: #57606a;
+  --accent: #b91c1c;
+  --accent-foreground: #ffffff;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #d0d7de;
+  --input: #f6f8fa;
+  --ring: #b91c1c;
+  --chart-1: #b91c1c;
+  --chart-2: #dc2626;
+  --chart-3: #ef4444;
+  --chart-4: #f87171;
+  --chart-5: #fca5a5;
+  --sidebar-background: #f6f8fa;
+  --sidebar-foreground: #0a0e12;
+  --sidebar-primary: #dc2626;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fee2e2;
+  --sidebar-accent-foreground: #dc2626;
+  --sidebar-border: #d0d7de;
+  --sidebar-ring: #b91c1c;
+  /* modern radius for clean feel */
+  --radius: 0.5rem;
+  --sidebar: #f6f8fa;
+  /* Modern typography */
+  --font-sans: "Work Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-display: "Work Sans", "Inter", system-ui, sans-serif;
+  --shadow-color: 185 28 28;
   --shadow-opacity: 0.08;
-  --shadow-blur: 8px;
+  --shadow-blur: 20px;
   --shadow-spread: 0px;
   --shadow-offset-x: 0px;
-  --shadow-offset-y: 1px;
-  --letter-spacing: 0.01em;
+  --shadow-offset-y: 2px;
+  --letter-spacing: 0em;
   --spacing: 0.25rem;
-  --shadow-2xs: 0px 1px 2px rgb(29 20 16 / 0.04);
-  --shadow-xs: 0px 1px 3px rgb(29 20 16 / 0.06);
+  --shadow-2xs: 0px 1px 2px rgb(185 28 28 / 0.05);
+  --shadow-xs: 0px 2px 4px rgb(185 28 28 / 0.06);
   --shadow-sm:
-    0px 2px 4px rgb(29 20 16 / 0.06), 0px 1px 2px rgb(29 20 16 / 0.03);
-  --shadow: 0px 2px 6px rgb(29 20 16 / 0.08), 0px 1px 3px rgb(29 20 16 / 0.04);
+    0px 3px 6px rgb(185 28 28 / 0.08), 0px 1px 3px rgb(185 28 28 / 0.04);
+  --shadow:
+    0px 4px 10px rgb(185 28 28 / 0.1), 0px 2px 4px rgb(185 28 28 / 0.05);
   --shadow-md:
-    0px 4px 8px rgb(29 20 16 / 0.1), 0px 2px 4px rgb(29 20 16 / 0.05);
+    0px 6px 14px rgb(185 28 28 / 0.12), 0px 3px 6px rgb(185 28 28 / 0.06);
   --shadow-lg:
-    0px 8px 12px rgb(29 20 16 / 0.12), 0px 4px 6px rgb(29 20 16 / 0.06);
+    0px 10px 20px rgb(185 28 28 / 0.14), 0px 5px 10px rgb(185 28 28 / 0.08);
   --shadow-xl:
-    0px 12px 16px rgb(29 20 16 / 0.14), 0px 6px 8px rgb(29 20 16 / 0.07);
-  --shadow-2xl: 0px 20px 24px rgb(29 20 16 / 0.16);
-  --tracking-normal: 0.01em;
+    0px 14px 28px rgb(185 28 28 / 0.16), 0px 7px 14px rgb(185 28 28 / 0.1);
+  --shadow-2xl: 0px 20px 40px rgb(185 28 28 / 0.18);
+  --tracking-normal: 0em;
 }
 
 /* define design tokens (dark mode) */

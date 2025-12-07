@@ -32,7 +32,7 @@ export function DeadlineCard({
         urgency === "overdue" &&
           "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30",
         urgency === "urgent" &&
-          "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30",
+          "border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/30",
         urgency === "soon" &&
           "border-sky-300 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/30",
         urgency === "normal" && "border-border bg-card"
@@ -86,7 +86,7 @@ export function DeadlineCard({
           <span
             className={cn(
               urgency === "overdue" && "font-medium text-rose-600",
-              urgency === "urgent" && "font-medium text-amber-600",
+              urgency === "urgent" && "font-medium text-red-600",
               urgency === "soon" && "text-sky-600"
             )}
           >
