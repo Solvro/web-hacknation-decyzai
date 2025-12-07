@@ -33,7 +33,7 @@ import { createCreateDecisionTool } from "@/lib/ai/tools/create-decision";
 import { createFinalizeDecisionTool } from "@/lib/ai/tools/finalize-decision";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
-import { getSimilarCases } from "@/lib/ai/tools/get-similar-cases";
+import { createGetSimilarCasesTool } from "@/lib/ai/tools/get-similar-cases";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
 import { createRemoveDecisionTool } from "@/lib/ai/tools/remove-decision";
 import { setDeadline } from "@/lib/ai/tools/set-deadline";
@@ -315,6 +315,7 @@ export async function POST(request: Request) {
           session.user.id,
           caseId
         );
+        const getSimilarCases = createGetSimilarCasesTool(session.user.id);
 
         const result = streamText({
           model: chatModel,

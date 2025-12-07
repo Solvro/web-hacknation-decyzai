@@ -82,7 +82,7 @@ export function SidebarUserNav({ user }: { user: User }) {
                 }}
                 type="button"
               >
-                Sign out
+                Wyloguj się
               </button>
             </DropdownMenuItem>
           </DropdownMenuContent>
