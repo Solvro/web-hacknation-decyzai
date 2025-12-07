@@ -8,6 +8,7 @@
     "start": "next start",
     "worker": "RUN_MODE=worker tsx scripts/worker.ts",
     "fetch-cbosa": "RUN_MODE=worker tsx scrips/fetch-cbosa.ts",
+    "fetch-cbosa-api": "tsx scrips/fetch-cbosa-api.ts",
     "lint": "npx ultracite@latest check",
     "format": "npx ultracite@latest fix",
     "db:generate": "drizzle-kit generate",
