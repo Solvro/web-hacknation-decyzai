@@ -145,12 +145,20 @@ export function createCreateDecisionTool(
 
       dataStream.write({ type: "data-finish", data: null });
 
-      // Save to database (each call creates a new version)
+      // Save structured data as JSON in content field for easy retrieval during finalization
+      // The preview text is stored separately and can be regenerated from the structured data
+      const contentWithMetadata = JSON.stringify({
+        _type: "decision_draft",
+        _version: 1,
+        data: input,
+        preview,
+      });
+
       await saveDocument({
         id: documentId,
         title,
         kind,
-        content: preview,
+        content: contentWithMetadata,
         userId,
       });
 

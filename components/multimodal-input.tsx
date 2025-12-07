@@ -388,7 +388,11 @@ function PureMultimodalInput({
       {messages.length === 0 &&
         attachments.length === 0 &&
         uploadQueue.length === 0 && (
-          <SuggestedActions chatId={chatId} sendMessage={sendMessage} />
+          <SuggestedActions
+            caseId={caseId}
+            chatId={chatId}
+            sendMessage={sendMessage}
+          />
         )}
 
       <input

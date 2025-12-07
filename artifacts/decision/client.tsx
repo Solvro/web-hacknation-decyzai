@@ -18,11 +18,28 @@ import { finalizeDecisionAction } from "./actions";
 type DecisionArtifactMetadata = Record<string, never>;
 
 /**
+ * Extracts preview text from content - handles both JSON format and plain text
+ */
+function extractPreviewFromContent(content: string): string {
+  try {
+    const parsed = JSON.parse(content);
+    if (parsed._type === "decision_draft" && parsed.preview) {
+      return parsed.preview;
+    }
+    return content;
+  } catch {
+    // Not JSON, assume it's already preview text
+    return content;
+  }
+}
+
+/**
  * Parses decision content and renders it with proper formatting
  * to look like a DOCX document - matching the actual DOCX structure
  */
 function DecisionDocumentView({ content }: { content: string }) {
-  const lines = content.split("\n");
+  const previewText = extractPreviewFromContent(content);
+  const lines = previewText.split("\n");
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[800px] flex-col bg-white shadow-lg dark:bg-zinc-900">

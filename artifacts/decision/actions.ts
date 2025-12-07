@@ -17,21 +17,7 @@ import { getDocumentById } from "@/lib/db/queries";
 import { env } from "@/lib/env";
 import { generateUUID } from "@/lib/utils";
 
-// Top-level regex patterns for parsing decision content
-const PODSTAWA_PRAWNA_REGEX = /Na podstawie (.+?), po rozpatrzeniu/;
-const ORGAN_REGEX = /od decyzji (.+?) z dnia/;
-const DATA_DECYZJI_REGEX = /z dnia (.+?), znak/;
-const ZNAK_DECYZJI_REGEX = /znak (.+?), w sprawie/;
-const OPIS_SPRAWY_REGEX = /w sprawie (.+?),$/;
-const DATA_ODWOLANIA_REGEX = /Strona w dniu (.+?) złożyła/;
-const TERMINOWOSC_REGEX = /odwołanie od powyższej decyzji\. (.+)$/;
-const ZADANIA_REGEX = /W odwołaniu strona wniosła o (.+)/;
-const TRAILING_DOT_REGEX = /\.$/;
-
-/**
- * Parse decision preview text back into structured data
- */
-function parseDecisionPreview(content: string): {
+interface DecisionData {
   znak: string;
   dataDecyzji: string;
   ministerImieNazwisko: string;
@@ -51,129 +37,32 @@ function parseDecisionPreview(content: string): {
   pouczenie: string;
   podpisImieNazwisko: string;
   podpisStanowisko: string;
-} {
-  const lines = content.split("\n");
-
-  // Parse first two lines - minister info
-  const ministerStanowisko = lines[0]?.trim() ?? "";
-  const ministerImieNazwisko = lines[1]?.trim() ?? "";
-
-  // Find znak and date
-  const znakLine = lines.find((l) => l.trim().startsWith("Znak:"));
-  const znak = znakLine?.replace("Znak:", "").trim() ?? "";
-
-  const dataLine = lines.find((l) => l.trim().startsWith("Warszawa,"));
-  const dataDecyzji = dataLine?.replace("Warszawa,", "").trim() ?? "";
-
-  // Find strona
-  const stronaLine = lines.find((l) => l.trim().startsWith("Strona:"));
-  const strona = stronaLine?.replace("Strona:", "").trim() ?? "";
-
-  // Find "Na podstawie" paragraph for legal basis parsing
-  const naPodstawieIdx = lines.findIndex((l) =>
-    l.trim().startsWith("Na podstawie")
-  );
-  const naPodstawieLine = lines[naPodstawieIdx] ?? "";
-
-  // Extract podstawaPrawna - between "Na podstawie" and ", po rozpatrzeniu"
-  const podstawaPrawnaMatch = naPodstawieLine.match(PODSTAWA_PRAWNA_REGEX);
-  const podstawaPrawna = podstawaPrawnaMatch?.[1] ?? "";
-
-  // Extract organ pierwszej instancji
-  const organMatch = naPodstawieLine.match(ORGAN_REGEX);
-  const organPierwszejInstancji = organMatch?.[1] ?? "";
-
-  // Extract data decyzji pierwszej instancji
-  const dataDecyzjiMatch = naPodstawieLine.match(DATA_DECYZJI_REGEX);
-  const dataDecyzjiPierwszejInstancji = dataDecyzjiMatch?.[1] ?? "";
-
-  // Extract znak decyzji pierwszej instancji
-  const znakDecyzjiMatch = naPodstawieLine.match(ZNAK_DECYZJI_REGEX);
-  const znakDecyzjiPierwszejInstancji = znakDecyzjiMatch?.[1] ?? "";
-
-  // Extract opis sprawy
-  const opisMatch = naPodstawieLine.match(OPIS_SPRAWY_REGEX);
-  const opisSprawyKrotki = opisMatch?.[1] ?? "";
-
-  // Find sentencja (uppercase line after "Na podstawie" paragraph)
-  const sentencjaIdx = naPodstawieIdx + 2;
-  const sentencja = lines[sentencjaIdx]?.trim().toLowerCase() ?? "";
-
-  // Find stan faktyczny section
-  const stanFaktycznyIdx = lines.findIndex((l) =>
-    l.includes("Powyższa decyzja została wydana w następującym stanie")
-  );
-  const stanFaktyczny = lines[stanFaktycznyIdx + 1]?.trim() ?? "";
-
-  // Find odwolanie info
-  const odwolanieIdx = lines.findIndex((l) =>
-    l.trim().startsWith("Strona w dniu")
-  );
-  const odwolanieLine = lines[odwolanieIdx] ?? "";
-  const dataOdwolaniaMatch = odwolanieLine.match(DATA_ODWOLANIA_REGEX);
-  const dataOdwolania = dataOdwolaniaMatch?.[1] ?? "";
-
-  const terminowoscMatch = odwolanieLine.match(TERMINOWOSC_REGEX);
-  const terminowoscOdwolania = terminowoscMatch?.[1] ?? "";
-
-  // Find zadania strony
-  const zadaniaIdx = lines.findIndex((l) =>
-    l.trim().startsWith("W odwołaniu strona wniosła o")
-  );
-  const zadaniaLine = lines[zadaniaIdx] ?? "";
-  const zadaniaMatch = zadaniaLine.match(ZADANIA_REGEX);
-  const zadaniaStronyWOdwolaniu =
-    zadaniaMatch?.[1]?.replace(TRAILING_DOT_REGEX, "") ?? "";
-
-  // Find uzasadnienie section
-  const uzasadnienieIdx = lines.findIndex((l) =>
-    l.includes("zważył, co następuje:")
-  );
-  const uzasadnieniePrawne = lines[uzasadnienieIdx + 1]?.trim() ?? "";
-
-  // Find pouczenie section
-  const pouczenieIdx = lines.findIndex((l) => l.trim() === "Pouczenie:");
-  const pouczenie = lines[pouczenieIdx + 1]?.trim() ?? "";
-
-  // Find signature (last lines)
-  const zUpIdx = lines.findIndex((l) => l.trim() === "z up. Ministra");
-  const podpisImieNazwisko = lines[zUpIdx + 1]?.trim() ?? "";
-  const podpisStanowisko = lines[zUpIdx + 2]?.trim() ?? "";
-
-  return {
-    znak,
-    dataDecyzji,
-    ministerImieNazwisko,
-    ministerStanowisko: ministerStanowisko.toLowerCase(),
-    strona,
-    organPierwszejInstancji,
-    dataDecyzjiPierwszejInstancji,
-    znakDecyzjiPierwszejInstancji,
-    opisSprawyKrotki,
-    podstawaPrawna,
-    sentencja,
-    stanFaktyczny,
-    dataOdwolania,
-    terminowoscOdwolania,
-    zadaniaStronyWOdwolaniu,
-    uzasadnieniePrawne,
-    pouczenie,
-    podpisImieNazwisko,
-    podpisStanowisko,
-  };
 }
 
 /**
- * Generate DOCX document from decision content
+ * Parse document content - extracts decision data from JSON format
  */
-async function generateDecisionDocx(content: string): Promise<{
+function parseDocumentContent(content: string): DecisionData | null {
+  try {
+    const parsed = JSON.parse(content);
+    if (parsed._type === "decision_draft" && parsed.data) {
+      return parsed.data as DecisionData;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Generate DOCX document from decision data
+ */
+async function generateDecisionDocx(input: DecisionData): Promise<{
   fileName: string;
   base64: string;
   s3Url: string;
   s3Key: string;
 }> {
-  const input = parseDecisionPreview(content);
-
   const s3Client = new S3Client({
     endpoint: env.S3_ENDPOINT,
     region: env.S3_REGION,
@@ -557,8 +446,19 @@ export async function finalizeDecisionAction(
     };
   }
 
+  // Parse JSON content
+  const decisionData = parseDocumentContent(document.content);
+
+  if (!decisionData) {
+    return {
+      success: false,
+      error:
+        "Nie można odczytać danych decyzji. Dokument może być w nieobsługiwanym formacie. Proszę wygenerować nowy draft decyzji.",
+    };
+  }
+
   try {
-    const result = await generateDecisionDocx(document.content);
+    const result = await generateDecisionDocx(decisionData);
 
     return {
       success: true,

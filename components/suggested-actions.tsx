@@ -8,16 +8,32 @@ import { Suggestion } from "./elements/suggestion";
 
 type SuggestedActionsProps = {
   chatId: string;
+  caseId?: string;
   sendMessage: UseChatHelpers<ChatMessage>["sendMessage"];
 };
 
-function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
-  const suggestedActions = [
-    "Przeanalizuj dokumenty w sprawie",
-    "Przygotuj projekt decyzji",
-    "Podsumuj stan sprawy",
-    "Wyszukaj podobne orzeczenia",
-  ];
+// Pytania dla globalnych czatów (bez kontekstu sprawy)
+const GLOBAL_SUGGESTIONS = [
+  "Jakie są moje bieżące sprawy i ich terminy?",
+  "Wyjaśnij procedurę odwoławczą zgodnie z KPA",
+  "Jakie są przesłanki uchylenia decyzji wg art. 138 KPA?",
+  "Porównaj art. 138 § 1 i § 2 Kodeksu postępowania administracyjnego",
+];
+
+// Pytania dla czatów w kontekście sprawy
+const CASE_SUGGESTIONS = [
+  "Przeanalizuj dokumenty w sprawie",
+  "Przygotuj projekt decyzji",
+  "Podsumuj stan sprawy",
+  "Wyszukaj podobne orzeczenia sądowe",
+];
+
+function PureSuggestedActions({
+  chatId,
+  caseId,
+  sendMessage,
+}: SuggestedActionsProps) {
+  const suggestedActions = caseId ? CASE_SUGGESTIONS : GLOBAL_SUGGESTIONS;
 
   return (
     <div
@@ -57,7 +73,9 @@ export const SuggestedActions = memo(
     if (prevProps.chatId !== nextProps.chatId) {
       return false;
     }
-
+    if (prevProps.caseId !== nextProps.caseId) {
+      return false;
+    }
     return true;
   }
 );
