@@ -24,7 +24,7 @@ export type CaseType = (typeof caseTypeEnum.enumValues)[number];
 export type CasePriority = (typeof casePriorityEnum.enumValues)[number];
 
 export type CreateCaseInput = {
-  caseNumber?: string;
+  caseNumber: string;
   title: string;
   description?: string;
   type?: CaseType;
@@ -71,17 +71,6 @@ export type PaginationOptions = {
 // Create
 // ============================================
 
-/**
- * Generate a case number in format: MSIT/YYYY/XXXXX
- */
-function generateCaseNumber(): string {
-  const year = new Date().getFullYear();
-  const random = Math.floor(Math.random() * 100_000)
-    .toString()
-    .padStart(5, "0");
-  return `MSIT/${year}/${random}`;
-}
-
 export async function createCase(
   input: CreateCaseInput
 ): Promise<AdministrativeCase> {
@@ -89,7 +78,7 @@ export async function createCase(
     const [newCase] = await db
       .insert(administrativeCase)
       .values({
-        caseNumber: input.caseNumber ?? generateCaseNumber(),
+        caseNumber: input.caseNumber,
         title: input.title,
         description: input.description,
         type: input.type ?? "inne",
