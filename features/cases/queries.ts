@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
 
 import { db } from "@/lib/db/drizzle";
 import { chat } from "@/lib/db/schema";
@@ -211,10 +211,19 @@ export async function getCases(
       );
     }
 
+    // Sort by priority (pilny > wysoki > normalny > niski), then by createdAt
+    const priorityOrder = sql`CASE ${administrativeCase.priority}
+      WHEN 'pilny' THEN 1
+      WHEN 'wysoki' THEN 2
+      WHEN 'normalny' THEN 3
+      WHEN 'niski' THEN 4
+      ELSE 5
+    END`;
+
     let query = db
       .select()
       .from(administrativeCase)
-      .orderBy(desc(administrativeCase.createdAt));
+      .orderBy(asc(priorityOrder), desc(administrativeCase.createdAt));
 
     if (conditions.length > 0) {
       query = query.where(and(...conditions)) as typeof query;
@@ -247,11 +256,20 @@ export async function getCasesByUserId(
         ? eq(administrativeCase.assignedToId, userId)
         : eq(administrativeCase.createdById, userId);
 
+    // Sort by priority (pilny > wysoki > normalny > niski), then by createdAt
+    const priorityOrder = sql`CASE ${administrativeCase.priority}
+      WHEN 'pilny' THEN 1
+      WHEN 'wysoki' THEN 2
+      WHEN 'normalny' THEN 3
+      WHEN 'niski' THEN 4
+      ELSE 5
+    END`;
+
     return await db
       .select()
       .from(administrativeCase)
       .where(condition)
-      .orderBy(desc(administrativeCase.createdAt));
+      .orderBy(asc(priorityOrder), desc(administrativeCase.createdAt));
   } catch (error) {
     console.error("Failed to get cases by user id:", error);
     throw new ChatSDKError(
