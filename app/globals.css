@@ -49,10 +49,9 @@
   /* minimal radius for sharp legal aesthetic */
   --radius: 0.125rem;
   --sidebar: #f2ede6;
-  /* Distinctive typography - avoiding generic choices */
+  /* Distinctive typography - Work Sans for body, EB Garamond for headings */
   --font-sans: "Work Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --font-serif: "Spectral", "Iowan Old Style", "Palatino", Georgia, serif;
-  --font-mono: "Courier Prime", "Courier New", Courier, monospace;
+  --font-mono: "Work Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --font-display: "EB Garamond", "Hoefler Text", "Times New Roman", serif;
   --shadow-color: 29 20 16;
   --shadow-opacity: 0.08;

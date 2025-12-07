@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Courier_Prime, EB_Garamond, Work_Sans } from "next/font/google";
+import { Work_Sans, EB_Garamond } from "next/font/google";
 import { Toaster } from "sonner";
 
 import { QueryProvider } from "@/components/query-provider";
@@ -31,13 +31,6 @@ const ebGaramond = EB_Garamond({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const courierPrime = Courier_Prime({
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-  variable: "--font-mono",
-  weight: ["400", "700"],
-});
-
 const LIGHT_THEME_COLOR = "#f9f7f4";
 
 export default function RootLayout({
@@ -46,8 +39,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      className={`${workSans.variable} ${ebGaramond.variable} ${courierPrime.variable}`}
+    <html 
+      className={`${workSans.variable} ${ebGaramond.variable}`} 
       lang="pl"
     >
       <head>

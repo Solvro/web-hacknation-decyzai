@@ -225,7 +225,14 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
   };
 
   return (
-    <div className="flex items-start gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/50">
+    <div 
+      className="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
+      onClick={() => {
+        if (document.fileUrl) {
+          window.open(document.fileUrl, '_blank', 'noopener,noreferrer');
+        }
+      }}
+    >
       <div className="mt-1">
         {document.fileName?.endsWith(".pdf") ? (
           <FileTextIcon className="h-5 w-5 text-red-500" />
@@ -236,7 +243,7 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h4 className="truncate font-medium">{document.title}</h4>
+            <h4 className="truncate font-normal">{document.title}</h4>
             {document.fileName && (
               <p className="truncate text-muted-foreground text-sm">
                 {document.fileName}
@@ -244,9 +251,12 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
             )}
           </div>
           <Button
-            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+            className="h-8 w-8 text-muted-foreground"
             disabled={isDeleting}
-            onClick={onDelete}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
             size="icon"
             variant="ghost"
           >
@@ -278,8 +288,11 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
 
         {document.aiSummary && (
           <Collapsible className="mt-2" defaultOpen={false}>
-            <CollapsibleTrigger className="flex w-full items-center gap-1 text-muted-foreground text-sm hover:text-foreground">
-              <ChevronDownIcon className="h-4 w-4 transition-transform [[data-state=open]_&]:rotate-180" />
+            <CollapsibleTrigger 
+              className="flex w-full items-center gap-1 text-muted-foreground text-sm"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <ChevronDownIcon className="h-4 w-4 [[data-state=open]_&]:rotate-180" />
               <span>Pokaż streszczenie AI</span>
             </CollapsibleTrigger>
             <CollapsibleContent>
@@ -288,21 +301,6 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
               </div>
             </CollapsibleContent>
           </Collapsible>
-        )}
-
-        {document.fileUrl && (
-          <div className="mt-2">
-            <Button asChild size="sm" variant="outline">
-              <a
-                className="text-xs"
-                href={document.fileUrl}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                Otwórz plik
-              </a>
-            </Button>
-          </div>
         )}
       </div>
     </div>
