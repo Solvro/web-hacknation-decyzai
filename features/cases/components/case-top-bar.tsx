@@ -1,9 +1,12 @@
 "use client";
 
 import { useParams } from "next/navigation";
+
 import { Badge } from "@/components/ui/badge";
 import { useCase } from "@/features/cases/hooks/use-case";
 import { CaseDocumentsSheet } from "@/features/documents/components/case-documents-sheet";
+import { cn } from "@/lib/utils";
+
 import { EditCaseButton } from "./edit-case-button";
 import { STATUS_LABELS } from "./labels";
 
@@ -44,7 +47,7 @@ export function CaseTopBar() {
           {caseItem.caseNumber}
         </span>
         <span className="truncate font-semibold text-lg">{caseItem.title}</span>
-        <Badge className={statusColor} variant="secondary">
+        <Badge className={cn(statusColor)} variant="static">
           {STATUS_LABELS[caseItem.status] ?? caseItem.status}
         </Badge>
       </div>

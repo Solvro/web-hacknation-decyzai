@@ -1,6 +1,6 @@
 import type { AdministrativeCase } from "@/features/cases/db";
 
-import { PRIORITY_LABELS, STATUS_LABELS, TYPE_LABELS } from "./labels";
+import { PRIORITY_LABELS, TYPE_LABELS } from "./labels";
 
 interface CaseDetailsInfoProps {
   caseItem: AdministrativeCase;
@@ -15,14 +15,6 @@ export function CaseDetailsInfo({ caseItem }: CaseDetailsInfoProps) {
         </h3>
         <p className="text-base">
           {TYPE_LABELS[caseItem.type] ?? caseItem.type}
-        </p>
-      </div>
-      <div>
-        <h3 className="mb-2 font-semibold text-muted-foreground text-sm">
-          Status
-        </h3>
-        <p className="text-base">
-          {STATUS_LABELS[caseItem.status] ?? caseItem.status}
         </p>
       </div>
       <div>
