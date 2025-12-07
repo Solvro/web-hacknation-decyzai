@@ -20,7 +20,7 @@ const getPriorityColor = (priority: string) => {
     case "pilny":
       return "text-destructive";
     case "wysoki":
-      return "text-amber-700";
+      return "text-red-700";
     default:
       return "text-muted-foreground";
   }
@@ -31,7 +31,7 @@ const getStatusColor = (status: string) => {
     case "nowa":
       return "text-blue-700";
     case "w_trakcie":
-      return "text-amber-600";
+      return "text-emerald-600";
     case "zakonczona":
       return "text-green-700";
     default:
@@ -62,19 +62,19 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
         <table className="w-full">
           <thead>
             <tr className="border-border border-b bg-muted/50">
-              <th className="border-border border-r bg-muted/30 px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+              <th className="border-border border-r px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                 Nr sprawy
               </th>
               <th className="border-border border-r px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                 Typ
               </th>
-              <th className="border-border border-r bg-muted/30 px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+              <th className="border-border border-r px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                 Status
               </th>
               <th className="border-border border-r px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                 Priorytet
               </th>
-              <th className="border-border border-r bg-muted/30 px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+              <th className="border-border border-r px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                 Termin
               </th>
               <th className="px-3 py-2 text-right font-semibold text-muted-foreground text-xs uppercase tracking-wider">
@@ -86,12 +86,12 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
             {cases.map((caseItem, index) => (
               <tr
                 className={`group cursor-pointer transition-colors hover:bg-accent/10 ${
-                  index % 2 === 1 ? "bg-amber-50/30" : ""
+                  index % 2 === 1 ? "bg-emerald-50/60" : ""
                 }`}
                 key={caseItem.id}
                 onClick={() => router.push(`/cases/${caseItem.id}`)}
               >
-                <td className="border-border border-r bg-amber-50/20 px-3 py-2.5">
+                <td className="border-border border-r px-3 py-2.5">
                   <span className="font-medium font-mono text-foreground text-sm">
                     {caseItem.caseNumber}
                   </span>
@@ -101,7 +101,7 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
                     {TYPE_LABELS[caseItem.type] ?? caseItem.type}
                   </span>
                 </td>
-                <td className="border-border border-r bg-amber-50/20 px-3 py-2.5">
+                <td className="border-border border-r px-3 py-2.5">
                   <span
                     className={`font-medium text-sm ${getStatusColor(
                       caseItem.status
@@ -119,7 +119,7 @@ export function CaseList({ cases, onEditCase, onRefetch }: CaseListProps) {
                     {PRIORITY_LABELS[caseItem.priority] ?? caseItem.priority}
                   </span>
                 </td>
-                <td className="border-border border-r bg-amber-50/20 px-3 py-2.5">
+                <td className="border-border border-r px-3 py-2.5">
                   <span className="text-muted-foreground text-sm">
                     {caseItem.deadlineAt
                       ? new Date(caseItem.deadlineAt).toLocaleDateString(

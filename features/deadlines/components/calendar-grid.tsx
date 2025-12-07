@@ -60,7 +60,7 @@ export function CalendarGrid({
           <span className="text-muted-foreground">Przeterminowane</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
           <span className="text-muted-foreground">Pilne (≤3 dni)</span>
         </div>
         <div className="flex items-center gap-1.5">

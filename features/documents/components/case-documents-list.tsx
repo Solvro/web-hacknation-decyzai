@@ -211,7 +211,7 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
       case "failed":
         return "bg-red-500/10 text-red-700 dark:text-red-400";
       default:
-        return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400";
+        return "bg-red-500/10 text-red-700 dark:text-red-400";
     }
   };
 

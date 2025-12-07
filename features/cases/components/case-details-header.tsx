@@ -21,7 +21,7 @@ export function CaseDetailsHeader({ caseItem }: CaseDetailsHeaderProps) {
           <span className="rounded-lg bg-blue-100 px-3 py-1.5 text-blue-800 text-sm">
             {STATUS_LABELS[caseItem.status] ?? caseItem.status}
           </span>
-          <span className="rounded-lg bg-yellow-100 px-3 py-1.5 text-sm text-yellow-800">
+          <span className="rounded-lg bg-red-100 px-3 py-1.5 text-red-800 text-sm">
             {PRIORITY_LABELS[caseItem.priority] ?? caseItem.priority}
           </span>
         </div>

@@ -56,7 +56,7 @@ const getToolInfo = (type: ToolUIPart["type"]) => {
     },
     "tool-getCourtRuling": {
       name: "Pobieranie orzeczenia",
-      icon: <GavelIcon className="size-4 shrink-0 text-amber-500" />,
+      icon: <GavelIcon className="size-4 shrink-0 text-emerald-500" />,
     },
     "tool-createDecision": {
       name: "Tworzenie draftu decyzji",
@@ -76,7 +76,7 @@ const getToolInfo = (type: ToolUIPart["type"]) => {
     },
     "tool-setDeadline": {
       name: "Ustawianie terminu sprawy",
-      icon: <CalendarClockIcon className="size-4 shrink-0 text-orange-500" />,
+      icon: <CalendarClockIcon className="size-4 shrink-0 text-emerald-500" />,
     },
   };
 
