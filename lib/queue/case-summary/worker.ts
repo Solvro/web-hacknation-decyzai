@@ -88,16 +88,20 @@ const caseAnalysisSchema = z.object({
     .boolean()
     .describe("Czy status powinien zostać zmieniony"),
   newStatus: z
-    .enum([
-      "nowa",
-      "w_toku",
-      "oczekuje_na_dokumenty",
-      "do_rozstrzygniecia",
-      "zakonczona",
-      "zawieszona",
-      "umorzona",
+    .union([
+      z.enum([
+        "nowa",
+        "w_toku",
+        "oczekuje_na_dokumenty",
+        "do_rozstrzygniecia",
+        "zakonczona",
+        "zawieszona",
+        "umorzona",
+      ]),
+      z.literal(""),
     ])
     .optional()
+    .transform((val) => (val === "" ? null : val))
     .describe("Nowy sugerowany status (jeśli shouldChangeStatus=true)"),
   statusChangeReason: z
     .string()
@@ -109,6 +113,7 @@ const caseAnalysisSchema = z.object({
   newDeadline: z
     .string()
     .optional()
+    .transform((val) => (val === "" ? null : val))
     .describe("Nowy sugerowany deadline w formacie YYYY-MM-DD"),
   deadlineChangeReason: z
     .string()
