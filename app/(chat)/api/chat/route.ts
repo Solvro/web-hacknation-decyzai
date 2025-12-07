@@ -33,6 +33,7 @@ import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
 import { getDocument } from "@/lib/ai/tools/get-document";
 import { getSimilarCases } from "@/lib/ai/tools/get-similar-cases";
 import { ragSearch } from "@/lib/ai/tools/rag-search";
+import { createRemoveDecisionTool } from "@/lib/ai/tools/remove-decision";
 import { setDeadline } from "@/lib/ai/tools/set-deadline";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
@@ -304,6 +305,10 @@ export async function POST(request: Request) {
           session.user.id,
           caseId
         );
+        const removeDecision = createRemoveDecisionTool(
+          session.user.id,
+          caseId
+        );
 
         const result = streamText({
           model: chatModel,
@@ -323,6 +328,7 @@ export async function POST(request: Request) {
             "getSimilarCases",
             "createDecision",
             "finalizeDecision",
+            "removeDecision",
             "setDeadline",
           ],
           experimental_transform: smoothStream({ chunking: "word" }),
@@ -333,6 +339,7 @@ export async function POST(request: Request) {
             getSimilarCases,
             createDecision,
             finalizeDecision,
+            removeDecision,
             setDeadline,
           },
           experimental_telemetry: {
