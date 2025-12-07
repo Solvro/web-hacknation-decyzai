@@ -168,7 +168,7 @@ export const Context = ({ className, usage, ...props }: ContextProps) => {
               <>
                 <Separator className="mt-1" />
                 <div className="flex items-center justify-between pt-1 text-xs">
-                  <span className="text-muted-foreground">Total cost</span>
+                  <span className="text-muted-foreground">Całkowity koszt</span>
                   <div className="flex items-center gap-2 font-mono">
                     <span className="min-w-[4ch] text-right" />
                     <span>
