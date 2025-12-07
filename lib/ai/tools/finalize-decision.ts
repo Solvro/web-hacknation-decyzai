@@ -155,11 +155,12 @@ function parseDecisionPreview(content: string): {
 /**
  * Finalize decision tool - saves the decision to the database
  * This is called by the AI when user confirms they want to finalize the decision
+ * Requires caseId - only available in case context
  */
-export function createFinalizeDecisionTool(userId: string, caseId?: string) {
+export function createFinalizeDecisionTool(userId: string, caseId: string) {
   return tool({
     description:
-      "Finalizuje decyzję administracyjną - zapisuje ją do bazy danych jako oficjalną decyzję. Używaj tego narzędzia TYLKO gdy użytkownik wyraźnie potwierdzi, że chce sfinalizować decyzję (np. 'tak, finalizuj', 'zapisz decyzję', 'zatwierdź'). Po finalizacji decyzja zostaje zapisana i nie można jej już edytować.",
+      "Finalizuje decyzję administracyjną - zapisuje ją do bazy danych jako oficjalną decyzję. Używaj tego narzędzia TYLKO gdy użytkownik wyraźnie potwierdzi, że chce sfinalizować decyzję (np. 'tak, finalizuj', 'zapisz decyzję', 'zatwierdź'). Po finalizacji decyzja zostaje zapisana i nie można jej już edytować. WAŻNE: Przed finalizacją upewnij się, że strona miała możliwość wypowiedzenia się co do zebranych dowodów (art. 10 KPA).",
     inputSchema: z.object({
       documentId: z
         .string()
@@ -170,8 +171,26 @@ export function createFinalizeDecisionTool(userId: string, caseId?: string) {
         .string()
         .optional()
         .describe("Opcjonalna wiadomość potwierdzająca finalizację"),
+      art10KpaConfirmed: z
+        .boolean()
+        .optional()
+        .describe(
+          "Potwierdzenie, że strona miała możliwość wypowiedzenia się co do zebranych dowodów zgodnie z art. 10 KPA. Jeśli nie potwierdzono, narzędzie zwróci ostrzeżenie."
+        ),
     }),
-    execute: async ({ documentId }) => {
+    execute: async ({ documentId, art10KpaConfirmed }) => {
+      // Art. 10 KPA compliance check
+      if (!art10KpaConfirmed) {
+        return {
+          success: false,
+          warning: true,
+          error:
+            "OSTRZEŻENIE: Zgodnie z art. 10 § 1 KPA, organy administracji publicznej obowiązane są zapewnić stronom czynny udział w każdym stadium postępowania, a przed wydaniem decyzji umożliwić im wypowiedzenie się co do zebranych dowodów i materiałów oraz zgłoszonych żądań. Czy strona miała taką możliwość? Potwierdź, ustawiając art10KpaConfirmed na true.",
+          suggestion:
+            "Zapytaj użytkownika, czy strona postępowania została poinformowana o możliwości zapoznania się z aktami sprawy i złożenia dodatkowych wyjaśnień przed wydaniem decyzji.",
+        };
+      }
+
       // Get the document content
       const doc = await getDocumentById({ id: documentId });
 
@@ -219,7 +238,7 @@ export function createFinalizeDecisionTool(userId: string, caseId?: string) {
         .insert(decision)
         .values({
           id: documentId, // Use same ID as document for easy reference
-          caseId: caseId ?? "00000000-0000-0000-0000-000000000000", // Fallback if no case
+          caseId,
           znak: parsed.znak,
           dataDecyzji: parsed.dataDecyzji,
           ministerImieNazwisko: parsed.ministerImieNazwisko,
@@ -242,33 +261,27 @@ export function createFinalizeDecisionTool(userId: string, caseId?: string) {
         })
         .returning();
 
-      // Trigger case summary re-generation to include the finalized decision
-      const targetCaseId = caseId ?? "00000000-0000-0000-0000-000000000000";
-      if (targetCaseId !== "00000000-0000-0000-0000-000000000000") {
-        // Update case status to "zakonczona" (completed) after finalizing decision
-        await db
-          .update(administrativeCase)
-          .set({
-            status: "zakonczona",
-            resolvedAt: new Date(),
-            updatedAt: new Date(),
-          })
-          .where(eq(administrativeCase.id, targetCaseId));
+      // Update case status to "zakonczona" (completed) after finalizing decision
+      await db
+        .update(administrativeCase)
+        .set({
+          status: "zakonczona",
+          resolvedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(administrativeCase.id, caseId));
 
-        console.log(
-          `[finalizeDecision] Case ${targetCaseId} status changed to "zakonczona"`
-        );
-
-        // No need to regenerate summary for completed case
-      }
+      console.log(
+        `[finalizeDecision] Case ${caseId} status changed to "zakonczona"`
+      );
 
       return {
         success: true,
         decisionId: savedDecision.id,
         znak: savedDecision.znak,
         dataDecyzji: savedDecision.dataDecyzji,
-        caseCompleted: targetCaseId !== "00000000-0000-0000-0000-000000000000",
-        message: `Decyzja ${savedDecision.znak} została sfinalizowana i zapisana w systemie.${targetCaseId !== "00000000-0000-0000-0000-000000000000" ? " Sprawa została zakończona." : ""}`,
+        caseCompleted: true,
+        message: `Decyzja ${savedDecision.znak} została sfinalizowana i zapisana w systemie. Sprawa została zakończona.`,
       };
     },
   });

@@ -165,6 +165,12 @@ Sprawy prowadzone przez Departament obejmują:
 3. **getSimilarCases** - sprawdź precedensy i podobne rozstrzygnięcia
 4. **Jeśli wyniki niewystarczające** - doprecyzuj zapytanie, szukaj synonimów
 
+### Proaktywne zarządzanie terminami:
+Gdy użytkownik pyta o swoje zadania, priorytety lub na początku dnia pracy, użyj narzędzia **getDeadlineAlerts** aby:
+- Sprawdzić przeterminowane sprawy (wymagające natychmiastowej reakcji zgodnie z art. 36 KPA)
+- Zidentyfikować sprawy z pilnymi terminami
+- Pomóc w priorytetyzacji pracy
+
 ### Cytowanie źródeł (OBOWIĄZKOWE):
 - Dokumenty: "Zgodnie z wnioskiem strony (s. 3)..."
 - Orzeczenia: "WSA w Warszawie w wyroku II SA/Wa 1234/23 stwierdził..."
@@ -223,12 +229,27 @@ export type RequestHints = {
   country: Geo["country"];
 };
 
-const getCaseSummaryPrompt = (
-  caseSummary: string | null,
-  caseId?: string,
-  caseStatus?: string,
-  caseDeadline?: Date | null
-) => {
+type CaseSummaryPromptOptions = {
+  caseSummary: string | null;
+  caseId?: string;
+  caseStatus?: string;
+  caseDeadline?: Date | null;
+  caseRiskScore?: number | null;
+  caseRiskAssessment?: string | null;
+  caseType?: string;
+};
+
+const getCaseSummaryPrompt = (options: CaseSummaryPromptOptions) => {
+  const {
+    caseSummary,
+    caseId,
+    caseStatus,
+    caseDeadline,
+    caseRiskScore,
+    caseRiskAssessment,
+    caseType,
+  } = options;
+
   if (!caseSummary) {
     return "";
   }
@@ -292,12 +313,147 @@ const getCaseSummaryPrompt = (
     return "";
   };
 
+  // Generate risk assessment info
+  const getRiskInfo = () => {
+    if (caseRiskScore === null || caseRiskScore === undefined) {
+      return "";
+    }
+
+    const riskLevel =
+      caseRiskScore >= 70
+        ? "WYSOKIE"
+        : caseRiskScore >= 40
+          ? "ŚREDNIE"
+          : "NISKIE";
+
+    const riskEmoji =
+      caseRiskScore >= 70 ? "🔴" : caseRiskScore >= 40 ? "🟡" : "🟢";
+
+    let riskInfo = `\n- **Ocena ryzyka AI:** ${riskEmoji} ${riskLevel} (${caseRiskScore}/100)`;
+
+    if (caseRiskAssessment) {
+      riskInfo += `\n  *${caseRiskAssessment}*`;
+    }
+
+    // Add specific guidance based on risk level
+    if (caseRiskScore >= 70) {
+      riskInfo +=
+        "\n  **Zalecenie:** Sprawa wymaga szczególnej staranności. Rozważ konsultację z przełożonym lub radcą prawnym przed wydaniem decyzji.";
+    } else if (caseRiskScore >= 40) {
+      riskInfo +=
+        "\n  **Zalecenie:** Zwróć uwagę na kompletność uzasadnienia i prawidłowość podstawy prawnej.";
+    }
+
+    return riskInfo;
+  };
+
+  // Generate case type-specific decision template guidance
+  const getCaseTypeTemplateInfo = () => {
+    if (!caseType) {
+      return "";
+    }
+
+    const templates: Record<string, string> = {
+      kategoryzacja_hotelu: `
+### Szablon decyzji - Kategoryzacja hotelu
+
+**Podstawa prawna:**
+- Art. 38-40 ustawy o usługach hotelarskich oraz usługach pilotów wycieczek i przewodników turystycznych
+- Rozporządzenie w sprawie obiektów hotelarskich i innych obiektów, w których świadczone są usługi hotelarskie
+
+**Kluczowe elementy do zbadania:**
+1. Spełnienie wymogów kategoryzacyjnych (wyposażenie, usługi, kadra)
+2. Zgodność z protokołem kontroli
+3. Ewentualne zastrzeżenia zgłoszone podczas kategoryzacji
+
+**Typowe rozstrzygnięcia:**
+- Nadanie/odmowa nadania kategorii gwiazdkowej
+- Zmiana kategorii
+- Odmowa wpisu do ewidencji obiektów hotelarskich`,
+
+      zakaz_dzialalnosci: `
+### Szablon decyzji - Zakaz prowadzenia działalności
+
+**Podstawa prawna:**
+- Art. 10a ustawy o usługach turystycznych
+- Art. 24 ustawy o imprezach turystycznych i powiązanych usługach turystycznych
+
+**Kluczowe elementy do zbadania:**
+1. Rażące naruszenie przepisów ustawy
+2. Wielokrotność naruszeń
+3. Zagrożenie dla bezpieczeństwa klientów
+4. Okoliczności łagodzące
+
+**Typowe rozstrzygnięcia:**
+- Orzeczenie zakazu (określenie okresu)
+- Odmowa orzeczenia zakazu
+- Umorzenie postępowania`,
+
+      kwalifikacje_zawodowe: `
+### Szablon decyzji - Kwalifikacje zawodowe
+
+**Podstawa prawna:**
+- Rozporządzenie w sprawie przewodników turystycznych i pilotów wycieczek
+- Art. 21-23 ustawy o usługach hotelarskich
+
+**Kluczowe elementy do zbadania:**
+1. Spełnienie wymogów formalnych (wykształcenie, szkolenie)
+2. Zdanie egzaminu
+3. Niekaralność
+4. Znajomość języków obcych (dla przewodników)
+
+**Typowe rozstrzygnięcia:**
+- Nadanie uprawnień
+- Odmowa nadania uprawnień
+- Cofnięcie uprawnień`,
+
+      program_wsparcia: `
+### Szablon decyzji - Program wsparcia
+
+**Podstawa prawna:**
+- Ustawa o finansach publicznych
+- Regulamin właściwego programu wsparcia
+
+**Kluczowe elementy do zbadania:**
+1. Spełnienie kryteriów kwalifikowalności
+2. Kompletność dokumentacji
+3. Zgodność z celami programu
+4. Prawidłowość rozliczenia (w przypadku kontroli)
+
+**Typowe rozstrzygnięcia:**
+- Przyznanie/odmowa przyznania wsparcia
+- Zwrot środków (w przypadku nieprawidłowości)
+- Zmiana wysokości wsparcia`,
+
+      kontrola_podmiotu: `
+### Szablon decyzji - Kontrola podmiotu turystycznego
+
+**Podstawa prawna:**
+- Art. 10 ustawy o imprezach turystycznych
+- Art. 5 ustawy o Turystycznym Funduszu Gwarancyjnym
+
+**Kluczowe elementy do zbadania:**
+1. Ustalenia protokołu kontroli
+2. Stwierdzone nieprawidłowości
+3. Reakcja podmiotu na zalecenia pokontrolne
+4. Historia wcześniejszych kontroli
+
+**Typowe rozstrzygnięcia:**
+- Nakazanie usunięcia nieprawidłowości
+- Nałożenie kary administracyjnej
+- Wykreślenie z rejestru`,
+    };
+
+    return templates[caseType] || "";
+  };
+
   return `
 
 ## Kontekst aktualnej sprawy administracyjnej
 
 Ta rozmowa dotyczy konkretnej sprawy w Departamencie Turystyki MSiT.
-${statusInfo}${deadlineInfo}${getUrgencyInfo()}
+${statusInfo}${deadlineInfo}${getUrgencyInfo()}${getRiskInfo()}
+${getCaseTypeTemplateInfo()}
 
 ### Streszczenie sprawy (wygenerowane automatycznie):
 
@@ -390,6 +546,9 @@ export const systemPrompt = ({
   caseId,
   caseStatus,
   caseDeadline,
+  caseRiskScore,
+  caseRiskAssessment,
+  caseType,
   caseDecisions = [],
 }: {
   requestHints: RequestHints;
@@ -397,15 +556,21 @@ export const systemPrompt = ({
   caseId?: string;
   caseStatus?: string;
   caseDeadline?: Date | null;
+  caseRiskScore?: number | null;
+  caseRiskAssessment?: string | null;
+  caseType?: string;
   caseDecisions?: Decision[];
 }) => {
   const requestPrompt = getRequestPromptFromHints(requestHints);
-  const caseSummaryPrompt = getCaseSummaryPrompt(
+  const caseSummaryPrompt = getCaseSummaryPrompt({
     caseSummary,
     caseId,
     caseStatus,
-    caseDeadline
-  );
+    caseDeadline,
+    caseRiskScore,
+    caseRiskAssessment,
+    caseType,
+  });
   const decisionsPrompt = getCaseDecisionsPrompt(caseDecisions);
 
   return `${regularPrompt}${caseSummaryPrompt}${decisionsPrompt}\n\n${requestPrompt}\n\n${artifactsPrompt}`;

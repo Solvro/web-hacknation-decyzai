@@ -27,11 +27,12 @@ import { chatModel } from "@/lib/ai/providers";
 import { createCreateDecisionTool } from "@/lib/ai/tools/create-decision";
 import { createFinalizeDecisionTool } from "@/lib/ai/tools/finalize-decision";
 import { getCourtRuling } from "@/lib/ai/tools/get-court-ruling";
-import { getDocument } from "@/lib/ai/tools/get-document";
+import { createGetDeadlineAlertsTool } from "@/lib/ai/tools/get-deadline-alerts";
+import { createGetDocumentTool } from "@/lib/ai/tools/get-document";
 import { createGetSimilarCasesTool } from "@/lib/ai/tools/get-similar-cases";
 import { createRagSearchTool } from "@/lib/ai/tools/rag-search";
 import { createRemoveDecisionTool } from "@/lib/ai/tools/remove-decision";
-import { setDeadline } from "@/lib/ai/tools/set-deadline";
+import { createSetDeadlineTool } from "@/lib/ai/tools/set-deadline";
 import { isProductionEnvironment } from "@/lib/constants";
 import {
   createStreamId,
@@ -252,6 +253,9 @@ export async function POST(request: Request) {
     let caseSummary: string | null = null;
     let caseStatus: string | undefined;
     let caseDeadline: Date | null = null;
+    let caseRiskScore: number | null = null;
+    let caseRiskAssessment: string | null = null;
+    let caseType: string | undefined;
     let caseDecisions: Decision[] = [];
     if (caseId) {
       try {
@@ -259,6 +263,9 @@ export async function POST(request: Request) {
         caseSummary = caseRecord?.aiSummary ?? null;
         caseStatus = caseRecord?.status;
         caseDeadline = caseRecord?.deadlineAt ?? null;
+        caseRiskScore = caseRecord?.aiRiskScore ?? null;
+        caseRiskAssessment = caseRecord?.aiRiskAssessment ?? null;
+        caseType = caseRecord?.type;
 
         // Fetch existing decisions for this case
         caseDecisions = await getDecisionsByCaseId(caseId);
@@ -293,99 +300,208 @@ export async function POST(request: Request) {
 
     const stream = createUIMessageStream({
       execute: ({ writer: dataStream }) => {
-        // Create tools with dataStream context
-        const createDecision = createCreateDecisionTool(
-          dataStream,
-          session.user.id
-        );
-        const finalizeDecision = createFinalizeDecisionTool(
-          session.user.id,
-          caseId
-        );
-        const removeDecision = createRemoveDecisionTool(
-          session.user.id,
-          caseId
-        );
+        // Create user-scoped tools (always available)
+        const getDocument = createGetDocumentTool(session.user.id);
         const getSimilarCases = createGetSimilarCasesTool(session.user.id);
         const ragSearch = createRagSearchTool(session.user.id);
+        const getDeadlineAlerts = createGetDeadlineAlertsTool(session.user.id);
 
-        const result = streamText({
-          model: chatModel,
-          system: systemPrompt({
-            requestHints,
-            caseSummary,
-            caseId,
-            caseStatus,
-            caseDeadline,
-            caseDecisions,
-          }),
-          messages: convertToModelMessages(processedMessages),
-          stopWhen: stepCountIs(5),
-          experimental_activeTools: [
-            "ragSearch",
-            "getDocument",
-            "getCourtRuling",
-            "getSimilarCases",
-            "createDecision",
-            "finalizeDecision",
-            "removeDecision",
-            "setDeadline",
-          ],
-          experimental_transform: smoothStream({ chunking: "word" }),
-          tools: {
-            ragSearch,
-            getDocument,
-            getCourtRuling,
-            getSimilarCases,
+        // Base tools available in all contexts
+        const baseTools = {
+          ragSearch,
+          getDocument,
+          getCourtRuling,
+          getSimilarCases,
+          getDeadlineAlerts,
+        };
+
+        // Case-specific tools (only available when caseId is present)
+        if (caseId) {
+          const createDecision = createCreateDecisionTool(
+            dataStream,
+            session.user.id
+          );
+          const finalizeDecision = createFinalizeDecisionTool(
+            session.user.id,
+            caseId
+          );
+          const removeDecision = createRemoveDecisionTool(
+            session.user.id,
+            caseId
+          );
+          const setDeadline = createSetDeadlineTool(session.user.id);
+
+          const allTools = {
+            ...baseTools,
             createDecision,
             finalizeDecision,
             removeDecision,
             setDeadline,
-          },
-          experimental_telemetry: {
-            isEnabled: isProductionEnvironment,
-            functionId: "stream-text",
-          },
-          onFinish: async ({ usage }) => {
-            try {
-              const providers = await getTokenlensCatalog();
-              const modelId = chatModel.modelId;
-              if (!modelId) {
+          };
+
+          const result = streamText({
+            model: chatModel,
+            system: systemPrompt({
+              requestHints,
+              caseSummary,
+              caseId,
+              caseStatus,
+              caseDeadline,
+              caseRiskScore,
+              caseRiskAssessment,
+              caseType,
+              caseDecisions,
+            }),
+            messages: convertToModelMessages(processedMessages),
+            stopWhen: stepCountIs(5),
+            experimental_activeTools: [
+              "ragSearch",
+              "getDocument",
+              "getCourtRuling",
+              "getSimilarCases",
+              "getDeadlineAlerts",
+              "createDecision",
+              "finalizeDecision",
+              "removeDecision",
+              "setDeadline",
+            ],
+            experimental_transform: smoothStream({ chunking: "word" }),
+            tools: allTools,
+            experimental_telemetry: {
+              isEnabled: isProductionEnvironment,
+              functionId: "stream-text",
+            },
+            onFinish: async ({ usage }) => {
+              try {
+                const providers = await getTokenlensCatalog();
+                const modelId = chatModel.modelId;
+                if (!modelId) {
+                  finalMergedUsage = usage;
+                  dataStream.write({
+                    type: "data-usage",
+                    data: finalMergedUsage,
+                  });
+                  return;
+                }
+
+                if (!providers) {
+                  finalMergedUsage = usage;
+                  dataStream.write({
+                    type: "data-usage",
+                    data: finalMergedUsage,
+                  });
+                  return;
+                }
+
+                const summary = getUsage({ modelId, usage, providers });
+                finalMergedUsage = {
+                  ...usage,
+                  ...summary,
+                  modelId,
+                } as AppUsage;
+                dataStream.write({
+                  type: "data-usage",
+                  data: finalMergedUsage,
+                });
+              } catch (err) {
+                console.warn("TokenLens enrichment failed", err);
                 finalMergedUsage = usage;
                 dataStream.write({
                   type: "data-usage",
                   data: finalMergedUsage,
                 });
-                return;
               }
+            },
+          });
 
-              if (!providers) {
+          result.consumeStream();
+
+          dataStream.merge(
+            result.toUIMessageStream({
+              sendReasoning: true,
+            })
+          );
+        } else {
+          // Global chat - only base tools available
+          const result = streamText({
+            model: chatModel,
+            system: systemPrompt({
+              requestHints,
+              caseSummary,
+              caseId,
+              caseStatus,
+              caseDeadline,
+              caseRiskScore,
+              caseRiskAssessment,
+              caseType,
+              caseDecisions,
+            }),
+            messages: convertToModelMessages(processedMessages),
+            stopWhen: stepCountIs(5),
+            experimental_activeTools: [
+              "ragSearch",
+              "getDocument",
+              "getCourtRuling",
+              "getSimilarCases",
+              "getDeadlineAlerts",
+            ],
+            experimental_transform: smoothStream({ chunking: "word" }),
+            tools: baseTools,
+            experimental_telemetry: {
+              isEnabled: isProductionEnvironment,
+              functionId: "stream-text",
+            },
+            onFinish: async ({ usage }) => {
+              try {
+                const providers = await getTokenlensCatalog();
+                const modelId = chatModel.modelId;
+                if (!modelId) {
+                  finalMergedUsage = usage;
+                  dataStream.write({
+                    type: "data-usage",
+                    data: finalMergedUsage,
+                  });
+                  return;
+                }
+
+                if (!providers) {
+                  finalMergedUsage = usage;
+                  dataStream.write({
+                    type: "data-usage",
+                    data: finalMergedUsage,
+                  });
+                  return;
+                }
+
+                const summary = getUsage({ modelId, usage, providers });
+                finalMergedUsage = {
+                  ...usage,
+                  ...summary,
+                  modelId,
+                } as AppUsage;
+                dataStream.write({
+                  type: "data-usage",
+                  data: finalMergedUsage,
+                });
+              } catch (err) {
+                console.warn("TokenLens enrichment failed", err);
                 finalMergedUsage = usage;
                 dataStream.write({
                   type: "data-usage",
                   data: finalMergedUsage,
                 });
-                return;
               }
+            },
+          });
 
-              const summary = getUsage({ modelId, usage, providers });
-              finalMergedUsage = { ...usage, ...summary, modelId } as AppUsage;
-              dataStream.write({ type: "data-usage", data: finalMergedUsage });
-            } catch (err) {
-              console.warn("TokenLens enrichment failed", err);
-              finalMergedUsage = usage;
-              dataStream.write({ type: "data-usage", data: finalMergedUsage });
-            }
-          },
-        });
+          result.consumeStream();
 
-        result.consumeStream();
-
-        dataStream.merge(
-          result.toUIMessageStream({
-            sendReasoning: true,
-          })
-        );
+          dataStream.merge(
+            result.toUIMessageStream({
+              sendReasoning: true,
+            })
+          );
+        }
       },
       generateId: generateUUID,
       onFinish: async ({ messages }) => {
