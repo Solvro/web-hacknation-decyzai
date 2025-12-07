@@ -18,7 +18,7 @@ export function CaseDetailsHeader({ caseItem }: CaseDetailsHeaderProps) {
           </CardDescription>
         </div>
         <div className="flex gap-2">
-          <span className="rounded-lg bg-blue-100 px-3 py-1.5 text-blue-800 text-sm">
+          <span className="rounded-lg bg-emerald-100 px-3 py-1.5 text-emerald-800 text-sm">
             {STATUS_LABELS[caseItem.status] ?? caseItem.status}
           </span>
           <span className="rounded-lg bg-red-100 px-3 py-1.5 text-red-800 text-sm">

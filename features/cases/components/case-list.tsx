@@ -29,7 +29,7 @@ const getPriorityColor = (priority: string) => {
 const getStatusColor = (status: string) => {
   switch (status) {
     case "nowa":
-      return "text-blue-700";
+      return "text-emerald-700";
     case "w_trakcie":
       return "text-emerald-600";
     case "zakonczona":

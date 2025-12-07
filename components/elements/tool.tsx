@@ -48,7 +48,7 @@ const getToolInfo = (type: ToolUIPart["type"]) => {
   const toolMap: Record<string, { name: string; icon: ReactNode }> = {
     "tool-ragSearch": {
       name: "Przeszukiwanie bazy wiedzy",
-      icon: <FileSearchIcon className="size-4 shrink-0 text-blue-500" />,
+      icon: <FileSearchIcon className="size-4 shrink-0 text-emerald-500" />,
     },
     "tool-getDocument": {
       name: "Pobieranie dokumentu",
