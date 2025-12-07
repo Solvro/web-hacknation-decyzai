@@ -225,11 +225,11 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
   };
 
   return (
-    <div 
+    <div
       className="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
       onClick={() => {
         if (document.fileUrl) {
-          window.open(document.fileUrl, '_blank', 'noopener,noreferrer');
+          window.open(document.fileUrl, "_blank", "noopener,noreferrer");
         }
       }}
     >
@@ -288,7 +288,7 @@ function DocumentItem({ document, onDelete, isDeleting }: DocumentItemProps) {
 
         {document.aiSummary && (
           <Collapsible className="mt-2" defaultOpen={false}>
-            <CollapsibleTrigger 
+            <CollapsibleTrigger
               className="flex w-full items-center gap-1 text-muted-foreground text-sm"
               onClick={(e) => e.stopPropagation()}
             >

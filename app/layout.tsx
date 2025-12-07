@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Work_Sans, EB_Garamond } from "next/font/google";
+import { EB_Garamond, Work_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 
 import { QueryProvider } from "@/components/query-provider";
@@ -39,10 +39,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html 
-      className={`${workSans.variable} ${ebGaramond.variable}`} 
-      lang="pl"
-    >
+    <html className={`${workSans.variable} ${ebGaramond.variable}`} lang="pl">
       <head>
         <meta content={LIGHT_THEME_COLOR} name="theme-color" />
       </head>

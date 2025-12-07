@@ -148,10 +148,10 @@ const getCaseSummaryPrompt = (
             daysUntilDeadline
           )} dni temu!`
         : daysUntilDeadline <= 3
-        ? `\n- **PILNE:** Do terminu załatwienia sprawy pozostało tylko ${daysUntilDeadline} dni!`
-        : daysUntilDeadline <= 7
-        ? `\n- **Uwaga:** Do terminu załatwienia sprawy pozostało ${daysUntilDeadline} dni.`
-        : ""
+          ? `\n- **PILNE:** Do terminu załatwienia sprawy pozostało tylko ${daysUntilDeadline} dni!`
+          : daysUntilDeadline <= 7
+            ? `\n- **Uwaga:** Do terminu załatwienia sprawy pozostało ${daysUntilDeadline} dni.`
+            : ""
       : "";
 
   return `

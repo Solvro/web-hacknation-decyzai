@@ -1,11 +1,12 @@
 "use client";
 
-import { PencilIcon } from "lucide-react";
+import { MessageSquarePlusIcon, PencilIcon } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CaseAiSummary } from "@/features/cases/components/case-ai-summary";
 import { CaseDetailsHeader } from "@/features/cases/components/case-details-header";
 import { CaseDetailsInfo } from "@/features/cases/components/case-details-info";
@@ -75,6 +76,26 @@ export default function CaseDetailsPage() {
                   </p>
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <MessageSquarePlusIcon className="h-5 w-5 text-primary" />
+                <CardTitle className="text-lg">Asystent AI</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="flex items-center justify-between gap-4">
+              <p className="text-muted-foreground text-sm">
+                Rozpocznij czat z asystentem, aby przeanalizować sprawę
+              </p>
+              <Button asChild>
+                <Link href={`/cases/${caseId}/chat`}>
+                  <MessageSquarePlusIcon className="mr-2 h-4 w-4" />
+                  Nowy czat
+                </Link>
+              </Button>
             </CardContent>
           </Card>
 
