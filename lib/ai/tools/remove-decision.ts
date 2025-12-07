@@ -4,6 +4,7 @@ import { z } from "zod";
 import { administrativeCase } from "@/features/cases/db";
 import { decision } from "@/features/decisions/db";
 import { db } from "@/lib/db/drizzle";
+import { caseSummaryQueue } from "@/lib/queue/case-summary/queue";
 
 /**
  * Remove decision tool - removes a finalized decision to allow regeneration
@@ -72,6 +73,12 @@ export function createRemoveDecisionTool(userId: string, caseId: string) {
       console.log(
         `[removeDecision] Case ${caseId} status changed to "do_rozstrzygniecia"`
       );
+
+      // Trigger case summary regeneration
+      await caseSummaryQueue.send({
+        caseId,
+        trigger: "case_updated",
+      });
 
       return {
         success: true,

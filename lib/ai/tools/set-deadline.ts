@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { administrativeCase } from "@/features/cases/db";
 import { db } from "@/lib/db/drizzle";
+import { caseSummaryQueue } from "@/lib/queue/case-summary/queue";
 
 const setDeadlineInputSchema = z.object({
   caseId: z.string().uuid().describe("ID sprawy administracyjnej"),
@@ -94,6 +95,12 @@ export function createSetDeadlineTool(userId: string) {
         console.log(
           `[setDeadline] Successfully updated deadline for case ${caseId}`
         );
+
+        // Trigger case summary regeneration
+        await caseSummaryQueue.send({
+          caseId,
+          trigger: "case_updated",
+        });
 
         return {
           success: true,

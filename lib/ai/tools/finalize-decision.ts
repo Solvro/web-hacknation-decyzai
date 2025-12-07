@@ -5,6 +5,7 @@ import { administrativeCase } from "@/features/cases/db";
 import { decision } from "@/features/decisions/db";
 import { db } from "@/lib/db/drizzle";
 import { getDocumentById } from "@/lib/db/queries";
+import { caseSummaryQueue } from "@/lib/queue/case-summary/queue";
 
 // Top-level regex patterns for parsing decision content
 const PODSTAWA_PRAWNA_REGEX = /Na podstawie (.+?), po rozpatrzeniu/;
@@ -274,6 +275,12 @@ export function createFinalizeDecisionTool(userId: string, caseId: string) {
       console.log(
         `[finalizeDecision] Case ${caseId} status changed to "zakonczona"`
       );
+
+      // Trigger case summary regeneration
+      await caseSummaryQueue.send({
+        caseId,
+        trigger: "case_updated",
+      });
 
       return {
         success: true,
