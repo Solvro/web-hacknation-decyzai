@@ -179,13 +179,13 @@ export default function DeadlinesPage() {
         ) : (
           <div className="flex flex-1 gap-6 overflow-hidden p-6">
             {/* Calendar */}
-            <Card className="flex-1">
+            <Card className="flex min-w-0 flex-1 flex-col overflow-hidden lg:flex-[2]">
               <CalendarHeader
                 currentMonth={currentMonth}
                 onGoToToday={goToToday}
                 onNavigateMonth={navigateMonth}
               />
-              <CardContent>
+              <CardContent className="flex-1 overflow-y-auto">
                 <CalendarGrid
                   calendarDays={calendarDays}
                   casesByDate={casesByDate}
